@@ -2,6 +2,23 @@
 
 ## 20261206
 
+0.16.5: Be able to select columns with symbols.
+
+1. + column_names(): The columns selected, flattened, a Symbol among them as its String.
+2. ~ selection(), parse_row(): The columns selected are taken by column_names(). A selection by Symbol had read rows empty, and each had yielded them holding nils, since 0.9.0's rewrite lost the to_s which 0.0.3 had added for it.
+3. ~ read(), each(): The columns selected come from selection() flat.
+4. + row_keys(): Names as the keys of a row, Symbols where the row's first key is one, Strings otherwise, chosen at the first row and kept for those names, as the row renderer is chosen once.
+5. ~ write_row(): A row is looked up by row_keys(), so as a row keyed by Symbol is written under columns given, and the columns selected may be Symbols or Strings either way. Rows keyed by Symbol had been written blank.
+6. ~ values_in_order(): + keys, by which the row is looked up, attributes by default.
+7. ~ each(): Rows already held are selected from by row_keys(), keeping their own keys.
+8. + keyed_by_name?(): A Hash whose first key is a String or a Symbol.
+9. ~ write(): Where no columns are defined they are taken from a first row keyed by Symbol, as by String, and so become the header. Rows keyed by Symbol had been written without one.
+10. ~ test/dsv_test.rb: Selecting by Symbol in read, each, parse_row and write, and writing rows keyed by Symbol, are tested. It is undated.
+11. ~ README.md: A Symbol names a column as its String does, and rows to be written may be keyed by either.
+12. ~ TODO: The job for Symbols and Strings as column names is gone, and the one after it renumbered.
+13. ~ PROPOSED.md: Column names in one place asks whether names given in columns: key the rows as they were given.
+14. ~ DSV::VERSION: /0.16.4/0.16.5/
+
 0.16.4: ~ DSV: No class, method or constant has a comment, but for DSV.parse_line.
 
 1. ~ DSV, DSV::File, DSV::String, DSV::Error, DSV::UnexpectedRow, DSV::UnquotedField, DSV::UnterminatedQuote: Each comment is gone, but for DSV.parse_line's, which says why it is there and names stdlib CSV rather than FasterCSV.

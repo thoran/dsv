@@ -60,6 +60,13 @@ DSV.read('people.csv', 'name', headers: true)
 DSV.read('people.csv', headers: true, selected_columns: ['name'])
 ```
 
+A Symbol names a column as its String does, and the rows are keyed by the header's names, Strings:
+
+```ruby
+DSV.read('people.csv', :name, :born, headers: true)
+# => [{"name" => "Ada", "born" => "1815"}, {"name" => "Charles", "born" => "1791"}]
+```
+
 Under `as_array:` the Arrays hold the columns selected, in column order.
 
 ### Enumerating from the class
@@ -117,7 +124,18 @@ end
 # "Ada","1815"
 ```
 
-Every field is quoted, which is the `:double` contract on the way back in, and a quote inside a value is doubled. `quote: :none` writes bare values, `:single` uses single quotes. A `nil` writes as an empty field. Rows without columns defined are written from their own keys, and if the keys are names they become the header.
+Every field is quoted, which is the `:double` contract on the way back in, and a quote inside a value is doubled. `quote: :none` writes bare values, `:single` uses single quotes. A `nil` writes as an empty field. Rows may be keyed by Strings or by Symbols, the first row's keys deciding which for every row, and columns may be named by either. Rows without columns defined are written from their own keys, and if the keys are names they become the header:
+
+```ruby
+DSV.open('out.csv', mode: 'w', headers: true) do |dsv|
+  dsv.rows = [{name: 'Ada', born: 1815}, {name: 'Charles', born: 1791}]
+  dsv.write
+end
+# out.csv:
+# "name","born"
+# "Ada","1815"
+# "Charles","1791"
+```
 
 Under `r+` a file is read, changed and written back in place; reading never alters the file, and the first write replaces it:
 

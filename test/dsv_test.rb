@@ -1,7 +1,5 @@
 # dsv_test.rb
 
-# 20260908, 09
-
 # A specification of DSV's interface: what it does today and should go on
 # doing, and what it should do and does not yet.  The second kind is skipped, the
 # skip message naming the finding in the Handoff 0 closing note
@@ -117,6 +115,14 @@ describe DSV do
       _(DSV.read(DATA, ['a', 'c'], headers: true)).must_equal [{'a' => '1', 'c' => '3'}, {'a' => '4', 'c' => '6'}]
       _(yielded(:each, DATA, 'a', headers: true)).must_equal [{'a' => '1'}, {'a' => '4'}]
       _(yielded(:parse, DATA, 'b', headers: true)).must_equal [{'b' => '2'}, {'b' => '5'}]
+    end
+
+    it "selects columns named by Symbol as by String, keying the rows by the header's names" do
+      _(DSV.read(DATA, :a, :c, headers: true)).must_equal [{'a' => '1', 'c' => '3'}, {'a' => '4', 'c' => '6'}]
+      _(DSV.read(DATA, [:a, 'c'], headers: true)).must_equal [{'a' => '1', 'c' => '3'}, {'a' => '4', 'c' => '6'}]
+      _(DSV.read(DATA, headers: true, selected_columns: [:b])).must_equal [{'b' => '2'}, {'b' => '5'}]
+      _(DSV.read(DATA, :c, :a, headers: true, as_array: true)).must_equal [['1', '3'], ['4', '6']]
+      _(yielded(:each, DATA, :a, headers: true)).must_equal [{'a' => '1'}, {'a' => '4'}]
     end
 
     it "gives only the columns selected under as_array:, in column order" do
@@ -429,6 +435,17 @@ describe DSV do
       _(DSV.new(DATA, headers: true).read(['a', 'c'])).must_equal [{'a' => '1', 'c' => '3'}, {'a' => '4', 'c' => '6'}]
     end
 
+    it "selects columns by Symbol as by String" do
+      _(DSV.new(DATA, headers: true).read(:a, :c)).must_equal [{'a' => '1', 'c' => '3'}, {'a' => '4', 'c' => '6'}]
+      _(DSV.new(DATA, headers: true).read([:a, :c])).must_equal [{'a' => '1', 'c' => '3'}, {'a' => '4', 'c' => '6'}]
+      _(DSV.new(DATA, headers: true, as_array: true).read(:a)).must_equal [['1'], ['4']]
+    end
+
+    it "parse_row selects one row's columns by Symbol as by String" do
+      _(DSV.new(DATA, headers: true).parse_row("1,2,3\n", :a, :c)).must_equal({'a' => '1', 'c' => '3'})
+      _(DSV.new(DATA, headers: true).parse_row("1,2,3\n", 'a', 'c')).must_equal({'a' => '1', 'c' => '3'})
+    end
+
     it "gives each row the columns selected as one list, however they were given" do
       [['a', 'c'], [['a', 'c']]].each do |selection|
         csv = DSV.new(DATA, headers: true)
@@ -484,6 +501,21 @@ describe DSV do
       rows = []
       csv.each('a', 'c'){|row| rows << row}
       _(rows).must_equal [{'a' => '1', 'c' => '3'}, {'a' => '4', 'c' => '6'}]
+    end
+
+    it "selects columns by Symbol as by String, before or after a read" do
+      _(DSV.new(DATA, headers: true).each(:a, :c).to_a).must_equal [{'a' => '1', 'c' => '3'}, {'a' => '4', 'c' => '6'}]
+      csv = DSV.new(DATA, headers: true)
+      csv.read
+      _(csv.each(:a, :c).to_a).must_equal [{'a' => '1', 'c' => '3'}, {'a' => '4', 'c' => '6'}]
+      _(csv.each([:c, :a]).to_a).must_equal [{'c' => '3', 'a' => '1'}, {'c' => '6', 'a' => '4'}]
+    end
+
+    it "selects from rows keyed by Symbol, by Symbol or by String, keeping their keys" do
+      csv = DSV.new('', columns: [:a, :b])
+      csv.rows = [{a: 1, b: 2}]
+      _(csv.each('a').to_a).must_equal [{a: 1}]
+      _(csv.each(:a).to_a).must_equal [{a: 1}]
     end
 
     it "is aliased each_row and backs Enumerable" do
@@ -824,6 +856,19 @@ describe DSV do
       _(output).must_equal "\"1\",\"3\"\n"
     end
 
+    it "writes rows keyed by Symbol as rows keyed by String" do
+      _(written(columns: [:a, :b], quote: :none){|csv| csv.rows = [{a: 1, b: 2}, {a: 3, b: 4}]; csv.write}).must_equal "1,2\n3,4\n"
+      _(written(headers: true, columns: ['a', 'b'], quote: :none){|csv| csv.rows = [{a: 1, b: 2}]; csv.write}).must_equal "a,b\n1,2\n"
+      _(written(columns: [:a, :b], quote: :none){|csv| csv.write_row(a: 1, b: 2)}).must_equal "1,2\n"
+      _(written(columns: [:a, :b, :a], quote: :none){|csv| csv.rows = [{a: [1, 3], b: 2}]; csv.write}).must_equal "1,2,3\n"
+    end
+
+    it "selects the columns to write by Symbol or by String, whichever the rows are keyed by" do
+      _(written(columns: [:a, :b, :c], quote: :none){|csv| csv.rows = [{'a' => 1, 'b' => 2, 'c' => 3}]; csv.write(:a, :c)}).must_equal "1,3\n"
+      _(written(columns: [:a, :b, :c], quote: :none){|csv| csv.rows = [{a: 1, b: 2, c: 3}]; csv.write('a', 'c')}).must_equal "1,3\n"
+      _(written(columns: [:a, :b, :c], quote: :none){|csv| csv.rows = [{a: 1, b: 2, c: 3}]; csv.write(:a, :c)}).must_equal "1,3\n"
+    end
+
     it "gives each row the columns selected as one list, however they were given" do
       [['a', 'c'], [['a', 'c']]].each do |selection|
         received = []
@@ -876,6 +921,11 @@ describe DSV do
     it "takes the columns, and the header, from the first row's keys when rows are keyed by name and no columns are defined" do
       _(written(headers: true, quote: :none){|csv| csv.rows = [{'a' => 1, 'b' => 2}, {'a' => 3, 'b' => 4}]; csv.write}).must_equal "a,b\n1,2\n3,4\n"
       _(written(quote: :none){|csv| csv.rows = [{'a' => 1, 'b' => 2}]; csv.write}).must_equal "1,2\n"
+    end
+
+    it "takes the columns, and the header, from the first row's keys when they are Symbols and no columns are defined" do
+      _(written(headers: true, quote: :none){|csv| csv.rows = [{a: 1, b: 2}, {a: 3, b: 4}]; csv.write}).must_equal "a,b\n1,2\n3,4\n"
+      _(written(quote: :none){|csv| csv.rows = [{a: 1, b: 2}]; csv.write}).must_equal "1,2\n"
     end
 
     it "writes with the column and row separators given, as it reads with them, and round-trips them" do

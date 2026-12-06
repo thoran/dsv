@@ -55,6 +55,11 @@ Whether either is default behaviour or an option.
 
 0.9.9's `:double` split a row and unwrapped each field, which reads rows of bare fields among quoted ones fast. Since 0.11.4 `:double` declares every field quoted. A mode for split-and-unwrap may come, if wanted, under a name saying what it declares.
 
+## Column names in one place
+
+- Whether names given in `columns:` key the rows as they were given, so that `columns: [:x, :y]` reads rows keyed by `:x` and `:y`, as stdlib CSV's `headers:` given an Array does. Every name is made a String now. A selection only looks columns up, the rows keeping the names in force.
+- Which key the rows where the names given mix Symbols and Strings.
+
 ## Path or text
 
 - How `DSV.new` is told whether a String is a path or text, now that neither is inferred.

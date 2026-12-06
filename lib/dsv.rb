@@ -148,7 +148,7 @@ class DSV
   end
 
   def read(*selected_columns, &block)
-    selected_columns = selection(selected_columns).flatten
+    selected_columns = selection(selected_columns)
     if block
       parse(*selected_columns, &block)
     else
@@ -214,7 +214,7 @@ class DSV
   end
 
   def parse_row(raw_row, *selected_columns)
-    parse_fields(split_row(raw_row) || raise(UnterminatedQuote.new(1)), *selected_columns.flatten)
+    parse_fields(split_row(raw_row) || raise(UnterminatedQuote.new(1)), *column_names(selected_columns))
   rescue UnexpectedRow => error
     error.line = 1
     raise
@@ -223,7 +223,7 @@ class DSV
   def write(*selected_columns)
     selected_columns.flatten!
     prepare_to_rewrite if @mode == 'r+'
-    self.columns = @rows[0].flat_map{|name, value| value.is_a?(::Array) ? ::Array.new(value.size, name) : name} if blank?(columns) && @rows[0].is_a?(::Hash) && @rows[0].keys[0].is_a?(::String)
+    self.columns = @rows[0].flat_map{|name, value| value.is_a?(::Array) ? ::Array.new(value.size, name) : name} if blank?(columns) && keyed_by_name?(@rows[0])
     write_header(*selected_columns) if header_row? && attributes && writes_header?
     each{|row| write_row(row, *selected_columns)}
   end
@@ -240,9 +240,9 @@ class DSV
     selected_columns.flatten!
     values = (
       if !selected_columns.empty?
-        selected_columns.collect{|column| row[column]}
+        row.values_at(*row_keys(row, selected_columns))
       elsif attributes
-        values_in_order(row)
+        values_in_order(row, row_keys(row, attributes))
       else
         row.values
       end
@@ -254,7 +254,6 @@ class DSV
   def each(*selected_columns)
     return to_enum(:each, *selected_columns) unless block_given?
     selected_columns = selection(selected_columns)
-    selected_columns.flatten!
     if @rows[0]
       if selected_columns.empty?
         @rows.each{|row| yield row}
@@ -262,7 +261,7 @@ class DSV
         @rows.each{|row| yield row.values_at(*positions(selected_columns))}
       else
         @rows.each do |row|
-          yield selected_columns.inject({}){|hash, column_name| hash[column_name] = row[column_name]; hash}
+          yield row_keys(row, selected_columns).inject({}){|hash, key| hash[key] = row[key]; hash}
         end
       end
     else
@@ -350,7 +349,25 @@ class DSV
   end
 
   def selection(selected_columns)
-    selected_columns.empty? ? Array(@selected_columns) : selected_columns
+    column_names(selected_columns.empty? ? Array(@selected_columns) : selected_columns)
+  end
+
+  def column_names(selected_columns)
+    selected_columns.flatten.collect{|column| column.is_a?(::Symbol) ? column.to_s : column}
+  end
+
+  def keyed_by_name?(row)
+    row.is_a?(::Hash) && (row.keys[0].is_a?(::String) || row.keys[0].is_a?(::Symbol))
+  end
+
+  def row_keys(row, names)
+    (@row_keys ||= {})[names] ||= (
+      if row.is_a?(::Hash) && row.keys[0].is_a?(::Symbol)
+        names.collect{|name| name.is_a?(::String) ? name.to_sym : name}
+      else
+        names.collect{|name| name.is_a?(::Symbol) ? name.to_s : name}
+      end
+    )
   end
 
   def store_field(parsed_row, name, value)
@@ -361,11 +378,11 @@ class DSV
     end
   end
 
-  def values_in_order(row)
-    return row.values_at(*attributes) if repeated_names.empty?
+  def values_in_order(row, keys = attributes)
+    return row.values_at(*keys) if repeated_names.empty?
     occurrence = ::Hash.new(0)
-    attributes.collect do |name|
-      value = row[name]
+    attributes.zip(keys).collect do |name, key|
+      value = row[key]
       value = value[occurrence[name]] if value.is_a?(::Array) && repeated_names.include?(name)
       occurrence[name] += 1
       value

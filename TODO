@@ -51,5 +51,4 @@
 26. A line number in each parse error, and line_numbers:.
 27. headers?, the instance-level header_row renamed, header_row kept as an alias.
 28. <<, to append a row, and generate, to build a string.
-29. Symbols and Strings interchangeable for column names, in a selection, a columns: list and a row's keys.
-30. Duplicate headers by option: all kept as an Array, the default; indexed, a, a.1; first; last; error.
+29. Duplicate headers by option: all kept as an Array, the default; indexed, a, a.1; first; last; error.
