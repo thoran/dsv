@@ -1,5 +1,12 @@
 # dsv/CHANGELOG
 
+## 20261206
+
+0.16.4: ~ DSV: No class, method or constant has a comment, but for DSV.parse_line.
+
+1. ~ DSV, DSV::File, DSV::String, DSV::Error, DSV::UnexpectedRow, DSV::UnquotedField, DSV::UnterminatedQuote: Each comment is gone, but for DSV.parse_line's, which says why it is there and names stdlib CSV rather than FasterCSV.
+2. ~ DSV::VERSION: /0.16.3/0.16.4/
+
 ## 20261128
 
 0.16.3: ~ DSV: Its String literals are frozen, so as reading makes half as many objects.
