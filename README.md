@@ -146,6 +146,8 @@ DSV.open('people.csv', mode: 'r+', headers: true) do |dsv|
 end
 ```
 
+The quote mode, the row separator and `header_row` can each be set after `new`. Set before any rows are read, each is used for reading, the header included, unless `columns:` gave the columns; set once rows have been read, each is used for writing, and the header read stands. So a file can be read in one format and written back in another.
+
 Under `a` or `a+`, rows are added at the end, and a header is written only to an empty file. `a+` reads the header, so rows keyed by name go in the file's column order; `a` can't read it, so they go in the order `columns:` gives:
 
 ```ruby

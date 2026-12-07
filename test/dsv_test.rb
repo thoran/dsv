@@ -410,8 +410,8 @@ describe DSV do
 
     it "has its interface public and its internals private" do
       csv = DSV.new(DATA, headers: true)
-      [:close, :read, :read_header, :parse, :columns, :columns=, :repeated_names, :parse_row, :write, :write_header, :write_row, :each, :attributes, :attributes=, :header_row?, :first_row, :to_a].each{|name| _(csv.public_methods).must_include name}
-      [:selection, :split_row, :split_on, :split_quoted, :split_wholly_quoted, :reassemble_wholly_quoted_fields, :parse_fields, :row_renderer].each{|name| _(csv.private_methods).must_include name}
+      [:quote, :quote=, :header_row=, :row_separator=, :close, :read, :read_header, :parse, :columns, :columns=, :repeated_names, :parse_row, :write, :write_header, :write_row, :each, :attributes, :attributes=, :header_row?, :first_row, :to_a].each{|name| _(csv.public_methods).must_include name}
+      [:selection, :split_row, :split_on, :split_quoted, :split_wholly_quoted, :reassemble_wholly_quoted_fields, :parse_fields, :row_renderer, :forget_columns].each{|name| _(csv.private_methods).must_include name}
     end
 
     it "reads the header row under mode: given as a symbol or a long name" do
@@ -860,6 +860,11 @@ describe DSV do
       end
     end
 
+    it "writes with the quote of a mode set between writes" do
+      output = written(columns: [:a, :b]){|csv| csv.write_row('a' => 1, 'b' => 2); csv.quote = :unquoted; csv.write_row('a' => 3, 'b' => 4)}
+      _(output).must_equal "\"1\",\"2\"\n3,4\n"
+    end
+
     it "writes only the selected columns" do
       output = written(columns: [:a, :b, :c]){|csv| csv.rows = [{'a' => 1, 'b' => 2, 'c' => 3}]; csv.write('a', 'c')}
       _(output).must_equal "\"1\",\"3\"\n"
@@ -952,6 +957,57 @@ describe DSV do
     it "refuses to write with a regular expression separator, there being no one string to write between fields" do
       error = _{written(columns: [:a, :b], column_separator: /,\s*/){|csv| csv.write_row('a' => 1, 'b' => 2)}}.must_raise ArgumentError
       _(error.message).must_match(/Regexp/)
+    end
+  end
+
+  describe "the format set after construction" do
+    it "reads the header and the rows under a quote mode set before reading" do
+      csv = DSV.new(%Q{"a",b\n"1",2\n}, headers: true)
+      csv.quote = :unquoted
+      _(csv.read).must_equal [{'"a"' => '"1"', 'b' => '2'}]
+    end
+
+    it "reads the header and the rows with a row separator set before reading" do
+      csv = DSV.new("a,b|1,2|", headers: true)
+      csv.row_separator = '|'
+      _(csv.read).must_equal [{'a' => '1', 'b' => '2'}]
+    end
+
+    it "reads a header row or not as header_row is set before reading" do
+      csv = DSV.new("a,b\n1,2\n")
+      csv.header_row = true
+      _(csv.read).must_equal [{'a' => '1', 'b' => '2'}]
+      csv = DSV.new("a,b\n1,2\n", headers: true)
+      csv.header_row = false
+      _(csv.read).must_equal [{0 => 'a', 1 => 'b'}, {0 => '1', 1 => '2'}]
+    end
+
+    it "reads the header afresh even where the columns were asked for first" do
+      csv = DSV.new("a,b|1,2|", headers: true)
+      csv.columns
+      csv.row_separator = '|'
+      _(csv.columns).must_equal({'a' => 0, 'b' => 1})
+    end
+
+    it "keeps the columns given, whatever is set before reading" do
+      csv = DSV.new(%Q{"1",2\n}, columns: ['x', 'y'])
+      csv.quote = :unquoted
+      csv.header_row = false
+      _(csv.read).must_equal [{'x' => '"1"', 'y' => '2'}]
+    end
+
+    it "writes under a quote mode, row separator and header_row set before writing" do
+      _(written(columns: [:a, :b]){|csv| csv.quote = :single; csv.write_row('a' => 1, 'b' => 2)}).must_equal "'1','2'\n"
+      _(written(columns: [:a, :b], quote: :none){|csv| csv.row_separator = "\r\n"; csv.write_row('a' => 1, 'b' => 2)}).must_equal "1,2\r\n"
+      _(written(columns: [:a, :b], quote: :none){|csv| csv.header_row = true; csv.rows = [{'a' => 1, 'b' => 2}]; csv.write}).must_equal "a,b\n1,2\n"
+      _(written(headers: true, columns: [:a, :b], quote: :none){|csv| csv.header_row = false; csv.rows = [{'a' => 1, 'b' => 2}]; csv.write}).must_equal "1,2\n"
+    end
+
+    it "reads with the format given and writes with the format set after reading, under r+" do
+      with_file("a,b\n1,2\n") do |path|
+        DSV.open(path, mode: 'r+', headers: true){|csv| csv.rows = csv.read; csv.quote = :unquoted; csv.row_separator = "\r\n"; csv.write}
+        _(File.read(path)).must_equal "a,b\r\n1,2\r\n"
+      end
     end
   end
 

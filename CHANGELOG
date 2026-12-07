@@ -2,6 +2,15 @@
 
 ## 20261207
 
+0.16.7: Changes to quote, header_row, and row_separator after instantiation now take effect for reading and writing.
+
+1. ~ quote=, header_row=, row_separator=: Set before any rows are read, each has the header read again with it, unless the columns were given; set after, each is for writing. The header was read at new with the format given there, so what was set before reading reached the rows but not the header. A file whose header and rows are quoted differently is read with quote: left unset, rather than by setting the mode after new, which now has the header read under it too; nothing documented relied on that, and the default mode reads such a file.
+2. ~ quote=: The writer is chosen again at the next write, so a mode set between writes takes effect. The first write's had been kept.
+3. + forget_columns(): The header kept is dropped, unless rows have been read, as read_header() records, or the columns were given, as columns= and attributes= record.
+4. ~ test/dsv_test.rb: The quote mode, row separator and header_row set before reading and before writing, under r+ included, and a quote mode set between writes, are tested.
+5. ~ README.md: Setting the quote mode, row separator and header_row after new is described.
+6. ~ DSV::VERSION: /0.16.6/0.16.7/
+
 0.16.6: :single_quoted and :single_quotes write single quotes.
 
 1. ~ row_renderer(): :single_quoted and :single_quotes write single quotes, as they read. They had written double quotes.

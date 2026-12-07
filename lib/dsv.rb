@@ -141,7 +141,34 @@ class DSV
 
   include Enumerable
 
-  attr_accessor :header_row, :mode, :quote, :row_separator, :selected_columns, :as_array, :rows
+  attr_accessor(
+    :as_array,
+    :mode,
+    :selected_columns,
+    :rows
+  )
+
+  attr_reader(
+    :header_row,
+    :quote,
+    :row_separator
+  )
+
+  def header_row=(header_row)
+    @header_row = header_row
+    forget_columns
+  end
+
+  def quote=(quote)
+    @quote = quote
+    @render_row = nil
+    forget_columns
+  end
+
+  def row_separator=(row_separator)
+    @row_separator = row_separator
+    forget_columns
+  end
 
   def close
     @source.close
@@ -162,6 +189,7 @@ class DSV
 
   def read_header
     columns
+    @header_read = true
     if header_row?
       (@source.rewind; @source.gets(@row_separator))
     else
@@ -198,6 +226,7 @@ class DSV
   end
 
   def columns=(*column_order)
+    @columns_given = true
     @columns = {}
     @attributes = @repeated_names = nil
     column_order.flatten!
@@ -296,6 +325,7 @@ class DSV
   end
 
   def attributes=(attributes)
+    @columns_given = true
     @attributes = attributes
   end
 
@@ -346,6 +376,12 @@ class DSV
       self.columns
     end
     @rows = []
+  end
+
+  def forget_columns
+    return if @columns_given || @header_read || !defined?(@columns)
+    remove_instance_variable(:@columns)
+    @attributes = @repeated_names = nil
   end
 
   def selection(selected_columns)
