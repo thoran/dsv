@@ -30,7 +30,16 @@ To compare a released version, unpack its lib into a directory of its own and po
     git archive v0.12.9 lib | tar -x -C /some/directory
     ruby benchmark/history.rb /some/directory/lib/dsv.rb
     git archive 2f07308 SimpleCSV.rbd | tar -x -C /some/directory
+    git show a7d624e:SimpleCSV.rbd/lib/NilClass/default_to.rb > /some/directory/SimpleCSV.rbd/lib/NilClass/default_to.rb
     ruby benchmark/history.rb /some/directory/SimpleCSV.rbd/SimpleCSV.rb
+
+0.9.9 requires `NilClass/default_to.rb` but does not hold it, it having been removed in 0.9.2 and put back in 0.9.10; 0.9.10's is the one taken.
+
+`history18.rb` is `history.rb` for Ruby 1.8, on which FasterCSV runs unchanged and stdlib CSV is Ruby 1.8's own. It takes `csv`, `faster_csv.rb` or a `SimpleCSV.rb`, and gives the time alone, Ruby 1.8 counting no objects allocated. `samples.rb` is written so as Ruby 1.8 loads it too.
+
+    ruby benchmark/history18.rb csv
+    ruby benchmark/history18.rb /some/directory/fastercsv-1.5.4/lib/faster_csv.rb
+    ruby benchmark/history18.rb /some/directory/SimpleCSV.rbd/SimpleCSV.rb
 
 ## Findings at 0.16.4, 0.16.5 and 0.17.0
 
