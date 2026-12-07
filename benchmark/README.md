@@ -24,6 +24,14 @@ To compare a released version, unpack its lib into a directory of its own and po
 
 `layers.rb` reads the plain sample one layer of DSV's work under `:none` at a time, without DSV itself: split alone; through a lambda, as the reader chosen for a mode is called; into a Hash keyed by position, as `parse_fields()` builds and DSV gives by default; and back to an Array, as `as_array:` gives.
 
+`history.rb` times reading with a library's defaults, no header and no quote mode, as the best of 10 runs, with the objects made a row. It takes stdlib CSV, an earlier stdlib CSV's `csv.rb`, FasterCSV's `faster_csv.rb`, or the `dsv.rb` or `SimpleCSV.rb` of any version of this library, and reads the test data of 0.9.9's own speed test besides the samples and any directory of files:
+
+    ruby benchmark/history.rb csv
+    git archive v0.12.9 lib | tar -x -C /some/directory
+    ruby benchmark/history.rb /some/directory/lib/dsv.rb
+    git archive 2f07308 SimpleCSV.rbd | tar -x -C /some/directory
+    ruby benchmark/history.rb /some/directory/SimpleCSV.rbd/SimpleCSV.rb
+
 ## Findings at 0.16.4, 0.16.5 and 0.17.0
 
 On Ruby 4.0.7 with stdlib CSV 3.3.7, arm64. The files are a day of NEMWEB's dispatch files, 288 of them, 340,069 rows. Seconds, best of 10, then objects made a row. Runs differ by up to a tenth.
@@ -110,3 +118,34 @@ These would bring the quoted sample into Hashes from 48 objects a row to about 2
 ### Writing
 
 DSV makes 57 objects a row writing the files, where stdlib CSV makes 3, though it takes only about two fifths as long again. DSV writes Hash rows, and stdlib CSV was given Arrays, so the two are not alike; but most of the 54 is the writer's own, and none of the above touches it.
+
+## Since 2011
+
+0.9.9's README gave SimpleCSV as faster than FasterCSV, "~2-4x", and its speed test asserted it a third faster, reading `test/new/test_data.csv`: 1,000 rows of fifteen fields, most of them bare. `history.rb` reads that file, 50 times over, beside FasterCSV 1.5.4, the release of January 2011, and stdlib CSV 2.4.8, which is FasterCSV as it entered Ruby 1.9.3's standard library. FasterCSV is had by `gem fetch fastercsv -v 1.5.4`, and stdlib CSV 2.4.8 as `lib/csv.rb` at ruby/ruby's tag `v1_9_3_551`. FasterCSV refuses to load on Ruby 1.9 or later; with the refusal taken out, and Ruby 1.8's encoding argument to `Regexp.new`, `nil` by default, dropped, it reads the test data as stdlib CSV does.
+
+On Ruby 4.0.7, arm64. Seconds, best of 10, then objects made a row:
+
+| Reading | FasterCSV 1.5.4 | stdlib CSV 2.4.8 | SimpleCSV 0.9.9 | DSV 0.17.0 | stdlib CSV 3.3.7 |
+|---|---|---|---|---|---|
+| the 2011 test data, 50 times | 0.38, 43.9 | 0.37, 48.0 | 0.48, 43.9 | 0.27, 33.0 | 0.36, 39.0 |
+| the files | 2.41, 48.2 | 2.30, 50.1 | 3.92, 55.5 | 2.07, 36.7 | 1.37, 24.3 |
+| quoted | 1.40, 91 | 0.83, 58 | 1.78, 118 | 0.72, 48 | 0.40, 24 |
+| mixed | 1.13, 71 | 0.83, 58 | 1.43, 87 | 0.69, 38 | 0.64, 36 |
+| plain | 0.33, 22 | 0.44, 28 | 0.43, 17 | 0.33, 17 | 0.22, 14 |
+
+On Ruby 4.0.7, 0.9.9 is slower than FasterCSV on every input. Since FasterCSV refuses Ruby 1.9, the 2011 figures were Ruby 1.8's, whose costs differ, and are not reproduced here. DSV 0.17.0 is faster than both of 2011's comparators on every input, and than stdlib CSV 3.3.7 on the 2011 test data; elsewhere stdlib CSV, rewritten in its 3.x releases, is ahead.
+
+The versions between, read the same way:
+
+| Reading | 0.9.9 | 0.11.0 | 0.11.4 | 0.12.4 | 0.12.9 | 0.16.2 | 0.16.3 | 0.17.0 |
+|---|---|---|---|---|---|---|---|---|
+| the 2011 test data, 50 times | 0.48, 43.9 | 0.50, 43.9 | 0.57, 54.8 | 0.38, 74.9 | 0.41, 70.9 | 0.43, 70.9 | 0.28, 33.0 | 0.27, 33.0 |
+| the files | 3.92, 55.5 | 3.74, 55.5 | 4.18, 67.0 | 2.47, 88.3 | 2.54, 82.7 | 2.61, 82.7 | 2.02, 36.7 | 2.07, 36.7 |
+| quoted | 1.78, 118 | 1.81, 118 | 2.16, 160 | 0.92, 128 | 0.89, 108 | 0.93, 108 | 0.71, 48 | 0.72, 48 |
+| mixed | 1.43, 87 | 1.41, 87 | 1.55, 105 | 0.74, 83 | 0.81, 73 | 0.83, 73 | 0.68, 38 | 0.69, 38 |
+| plain | 0.43, 17 | 0.44, 17 | 0.44, 20 | 0.42, 37 | 0.43, 37 | 0.42, 37 | 0.33, 17 | 0.33, 17 |
+
+- To 0.11.0, a quoted field is tested by `=~ /^"/` and `=~ /"$/`, each making a MatchData where it matches, and unwrapped by two `sub`s, each making a String and another MatchData.
+- 0.11.4, which chooses the parser at construction, makes 160 objects a quoted row.
+- From 0.12.1, the regular expressions give way to `start_with?`, `end_with?`, `delete_prefix` and `delete_suffix`, and a quoted row takes under half the time. But `'"'`, not frozen, is a new String each time it is reached, twice for each bare field, so a plain row goes from 20 objects to 37.
+- 0.16.3 freezes the literals: a quoted row goes from 108 objects to 48, and a plain one from 37 to 17.
