@@ -3,6 +3,8 @@
 require 'stringio'
 require_relative 'samples'
 
+RUNS = 10
+
 def usage
   puts "Usage: ruby benchmark/layers.rb"
   puts
@@ -45,7 +47,7 @@ def back_to_an_array
 end
 
 def best_time(name)
-  5.times.map do
+  RUNS.times.map do
     start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     send(name)
     Process.clock_gettime(Process::CLOCK_MONOTONIC) - start

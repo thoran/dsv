@@ -3,10 +3,12 @@
 require 'stringio'
 require_relative 'samples'
 
+RUNS = 10
+
 def usage
   puts "Usage: ruby benchmark/read_and_write.rb csv|LIB_DIRECTORY [FILES_DIRECTORY]"
   puts
-  puts "Times reading and writing by stdlib CSV, or by the DSV in LIB_DIRECTORY, as the best of 5 runs, with the objects made a row."
+  puts "Times reading and writing by stdlib CSV, or by the DSV in LIB_DIRECTORY, as the best of #{RUNS} runs, with the objects made a row."
   puts "DSV reads each into Hashes, as it does by default, and into Arrays, under as_array:; stdlib CSV reads into Arrays."
   puts "Each of the files in FILES_DIRECTORY is read, and written back, beside the samples."
   puts "Run it once for each reader, so as each is timed in a process of its own."
@@ -93,7 +95,7 @@ def write(rows)
 end
 
 def best_time
-  5.times.map do
+  RUNS.times.map do
     start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     yield
     Process.clock_gettime(Process::CLOCK_MONOTONIC) - start

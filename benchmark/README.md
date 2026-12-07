@@ -6,7 +6,7 @@ Scripts measuring how fast DSV reads and writes, and what it allocates, against 
 
 The samples, in `samples.rb`, are 100,000 rows of ten fields each: `quoted`, every field wrapped in double quotes; `mixed`, every other field quoted and holding a comma; and `plain`, no quotes at all.
 
-`read_and_write.rb` times reading each sample and writing, as the best of 5 runs, with the objects made a row. DSV reads each into Hashes, as it does by default, and into Arrays, under `as_array:`; stdlib CSV reads into Arrays. Given a directory, it reads each file in it too, and writes those rows back instead of the mixed sample's. Run it once for DSV and once for stdlib CSV, so that each is timed in a process of its own:
+`read_and_write.rb` times reading each sample and writing, as the best of 10 runs, with the objects made a row. DSV reads each into Hashes, as it does by default, and into Arrays, under `as_array:`; stdlib CSV reads into Arrays. Given a directory, it reads each file in it too, and writes those rows back instead of the mixed sample's. Run it once for DSV and once for stdlib CSV, so that each is timed in a process of its own:
 
     ruby benchmark/read_and_write.rb lib
     ruby benchmark/read_and_write.rb csv
@@ -24,36 +24,36 @@ To compare a released version, unpack its lib into a directory of its own and po
 
 `layers.rb` reads the plain sample one layer of DSV's work under `:none` at a time, without DSV itself: split alone; through a lambda, as the reader chosen for a mode is called; into a Hash keyed by position, as `parse_fields()` builds and DSV gives by default; and back to an Array, as `as_array:` gives.
 
-## Findings at 0.16.3 and 0.17.0
+## Findings at 0.16.4, 0.16.5 and 0.17.0
 
-On Ruby 4.0.7 with stdlib CSV 3.3.6, arm64. The files are a day of NEMWEB's dispatch files, 288 of them, 340,069 rows. Seconds, best of 5, then objects made a row. Runs differ by up to a tenth.
+On Ruby 4.0.7 with stdlib CSV 3.3.7, arm64. The files are a day of NEMWEB's dispatch files, 288 of them, 340,069 rows. Seconds, best of 10, then objects made a row. Runs differ by up to a tenth.
 
 Reading into Hashes, DSV's default, against stdlib CSV reading into Arrays:
 
-| Reading | 0.16.2 | 0.16.3 | 0.17.0 | stdlib CSV |
+| Reading | 0.16.4 | 0.16.5 | 0.17.0 | stdlib CSV |
 |---|---|---|---|---|
-| the files, default | 2.50, 82.7 | 2.02, 36.7 | 2.08, 36.7 | 1.29, 24.3 |
-| quoted, default | 0.95, 108 | 0.73, 48 | 0.70, 48 | 0.38, 24 |
-| quoted, `:double` | 0.32, 21 | 0.35, 20 | 0.36, 20 | |
-| mixed, default | 0.81, 73 | 0.70, 38 | 0.67, 38 | 0.69, 36 |
-| plain, default | 0.44, 37 | 0.32, 17 | 0.32, 17 | 0.24, 14 |
-| plain, `:none` | 0.20, 15 | 0.20, 15 | 0.18, 15 | |
-| **Writing** the files | 1.58, 57 | 1.63, 57 | 1.59, 57 | 1.24, 3 |
+| the files, default | 2.02, 36.7 | 2.04, 36.7 | 2.08, 36.7 | 1.30, 24.3 |
+| quoted, default | 0.72, 48 | 0.73, 48 | 0.72, 48 | 0.39, 24 |
+| quoted, `:double` | 0.34, 20 | 0.31, 20 | 0.32, 20 | 0.39, 24 |
+| mixed, default | 0.65, 38 | 0.68, 38 | 0.68, 38 | 0.69, 36 |
+| plain, default | 0.32, 17 | 0.33, 17 | 0.31, 17 | 0.23, 14 |
+| plain, `:none` | 0.20, 15 | 0.19, 15 | 0.20, 15 | 0.23, 14 |
+| **Writing** the files | 1.58, 57 | 1.59, 57 | 1.60, 57 | 1.15, 3 |
 
 Reading into Arrays, under `as_array:`:
 
-| Reading | 0.16.2 | 0.16.3 | 0.17.0 |
+| Reading | 0.16.4 | 0.16.5 | 0.17.0 |
 |---|---|---|---|
-| the files, default | 2.96, 86.7 | 2.46, 40.7 | 2.50, 40.7 |
-| quoted, default | 1.13, 112 | 0.83, 52 | 0.84, 52 |
-| quoted, `:double` | 0.46, 25 | 0.42, 24 | 0.44, 24 |
-| mixed, default | 1.01, 77 | 0.85, 42 | 0.81, 42 |
-| plain, default | 0.57, 41 | 0.44, 21 | 0.44, 21 |
-| plain, `:none` | 0.31, 19 | 0.32, 19 | 0.30, 19 |
+| the files, default | 2.46, 40.7 | 2.45, 40.7 | 2.49, 40.7 |
+| quoted, default | 0.88, 52 | 0.87, 52 | 0.84, 52 |
+| quoted, `:double` | 0.49, 24 | 0.42, 24 | 0.46, 24 |
+| mixed, default | 0.84, 42 | 0.85, 42 | 0.81, 42 |
+| plain, default | 0.45, 21 | 0.46, 21 | 0.46, 21 |
+| plain, `:none` | 0.29, 19 | 0.30, 19 | 0.30, 19 |
 
-Stdlib CSV has no modes; its default reads each sample as it reads them all, so its figures above stand against `:double` and `:none` too. Under a mode declared, DSV's Hashes are read faster than stdlib CSV's Arrays: 0.36 s against 0.38 s for the quoted sample, and 0.18 s against 0.24 s for the plain one. It is in the default mode, which looks for quotes in every row, that DSV is slower, except on the mixed sample, where the two are level. Every `as_array:` figure is slower than its Hash one, since the Array is made from the Hash.
+Stdlib CSV has no modes; its default reads each sample as it reads them all, so its figures stand against `:double` and `:none` too, and are given there. Under a mode declared, DSV's Hashes are read faster than stdlib CSV's Arrays: 0.32 s against 0.39 s for the quoted sample, and 0.20 s against 0.23 s for the plain one. It is in the default mode, which looks for quotes in every row, that DSV is slower, except on the mixed sample, where the two are level. Every `as_array:` figure is slower than its Hash one, since the Array is made from the Hash.
 
-0.17.0, which chooses a mode's reader once when the mode is set, measures as 0.16.3 does.
+0.16.5, which takes a column's name as a Symbol or a String, and 0.17.0, which chooses a mode's reader once when the mode is set, each measure as 0.16.4 does.
 
 ### Frozen literals, 0.16.3
 
@@ -90,11 +90,11 @@ Under `:none`, DSV splits a line as stdlib CSV does, and then puts each field in
 | | seconds | objects a row |
 |---|---|---|
 | split alone | 0.054 | 15 |
-| through a lambda | 0.079 | 15 |
-| into a Hash | 0.177 | 16 |
-| back to an Array | 0.291 | 20 |
+| through a lambda | 0.067 | 15 |
+| into a Hash | 0.170 | 16 |
+| back to an Array | 0.285 | 20 |
 
-So of `:none`'s 0.18 s into Hashes, 0.10 s is putting the fields into the Hash, and `as_array:` spends 0.11 s more taking them out again. Stdlib CSV, at 0.24 s, makes no Hash, but counts the quotes in each field in a `while` loop. TODO has the job under Speed, results unchanged: `as_array:` returning the split fields, which would bring `as_array:` close to the 0.08 s of the split alone, without touching the Hash path.
+So of `:none`'s 0.20 s into Hashes, 0.10 s is putting the fields into the Hash, and `as_array:` spends 0.11 s more taking them out again. Stdlib CSV, at 0.23 s, makes no Hash, but counts the quotes in each field in a `while` loop. TODO has the job under Speed, results unchanged: `as_array:` returning the split fields, which would bring `as_array:` close to the 0.07 s of the split through a lambda, without touching the Hash path.
 
 ### Fewer objects
 
@@ -109,4 +109,4 @@ These would bring the quoted sample into Hashes from 48 objects a row to about 2
 
 ### Writing
 
-DSV makes 57 objects a row writing the files, where stdlib CSV makes 3, though it takes only about a third as long again. DSV writes Hash rows, and stdlib CSV was given Arrays, so the two are not alike; but most of the 54 is the writer's own, and none of the above touches it.
+DSV makes 57 objects a row writing the files, where stdlib CSV makes 3, though it takes only about two fifths as long again. DSV writes Hash rows, and stdlib CSV was given Arrays, so the two are not alike; but most of the 54 is the writer's own, and none of the above touches it.
