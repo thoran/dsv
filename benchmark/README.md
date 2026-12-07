@@ -133,9 +133,20 @@ On Ruby 4.0.7, arm64. Seconds, best of 10, then objects made a row:
 | mixed | 1.13, 71 | 0.83, 58 | 1.43, 87 | 0.69, 38 | 0.64, 36 |
 | plain | 0.33, 22 | 0.44, 28 | 0.43, 17 | 0.33, 17 | 0.22, 14 |
 
-On Ruby 4.0.7, 0.9.9 is slower than FasterCSV on every input. Since FasterCSV refuses Ruby 1.9, the 2011 figures were Ruby 1.8's, whose costs differ, and are not reproduced here. DSV 0.17.0 is faster than both of 2011's comparators on every input, and than stdlib CSV 3.3.7 on the 2011 test data; elsewhere stdlib CSV, rewritten in its 3.x releases, is ahead.
+On Ruby 4.0.7, 0.9.9 is slower than FasterCSV on every input. DSV 0.17.0 is faster than both of 2011's comparators on every input, and than stdlib CSV 3.3.7 on the 2011 test data; elsewhere stdlib CSV, rewritten in its 3.x releases, is ahead.
 
-The versions between, read the same way:
+Since FasterCSV refuses Ruby 1.9, the 2011 figures were Ruby 1.8's. On Ruby 1.8.7-p374, the last 1.8, built for arm64 from its release source by basecamp/ruby-dev's recipe, Tk left out, FasterCSV unchanged and 1.8.7's own CSV read the same inputs but the files. Seconds, best of 10; Ruby 1.8 counts no objects allocated:
+
+| Reading | stdlib CSV 1.8.7 | FasterCSV 1.5.4 | SimpleCSV 0.9.9 |
+|---|---|---|---|
+| the 2011 test data, 50 times | 4.48 | 0.95 | 0.65 |
+| quoted | 3.70 | 2.83 | 2.25 |
+| mixed | 3.67 | 2.32 | 2.22 |
+| plain | 3.11 | 0.68 | 0.81 |
+
+There 0.9.9 is faster than FasterCSV on all but plain rows, and reads its own test data in about two-thirds of FasterCSV's time. Its lead was lost to Ruby, not to a later version of its own: from 1.8.7 to 4.0.7, FasterCSV reads that data 2.5 times as fast, and 0.9.9 1.4 times.
+
+The versions between, read on Ruby 4.0.7 as above:
 
 | Reading | 0.9.9 | 0.11.0 | 0.11.4 | 0.12.4 | 0.12.9 | 0.16.2 | 0.16.3 | 0.17.0 |
 |---|---|---|---|---|---|---|---|---|
