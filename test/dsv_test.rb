@@ -851,6 +851,15 @@ describe DSV do
       _(written(columns: [:a, :b], quote: :single){|csv| csv.rows = [{'a' => 1, 'b' => 2}]; csv.write}).must_equal "'1','2'\n"
     end
 
+    it "writes single-quoted under :single_quoted, :single_quotes or their strings, and double-quoted under :double_quoted and :double_quotes" do
+      [:single_quoted, :single_quotes, 'single_quoted', 'single_quotes'].each do |quote|
+        _(written(columns: [:a, :b], quote: quote){|csv| csv.write_row('a' => 1, 'b' => 2)}).must_equal "'1','2'\n"
+      end
+      [:double_quoted, :double_quotes].each do |quote|
+        _(written(columns: [:a, :b], quote: quote){|csv| csv.write_row('a' => 1, 'b' => 2)}).must_equal "\"1\",\"2\"\n"
+      end
+    end
+
     it "writes only the selected columns" do
       output = written(columns: [:a, :b, :c]){|csv| csv.rows = [{'a' => 1, 'b' => 2, 'c' => 3}]; csv.write('a', 'c')}
       _(output).must_equal "\"1\",\"3\"\n"

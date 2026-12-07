@@ -599,7 +599,7 @@ class DSV
     case @quote&.to_sym
     when :none, :unquoted; unquoted_row_renderer(separator)
     when :spacey_none, :spacey_unquoted; unquoted_row_renderer(separator + ' ')
-    when :single; quoted_row_renderer("'", separator)
+    when :single, :single_quoted, :single_quotes; quoted_row_renderer("'", separator)
     when :spacey_single; quoted_row_renderer("'", separator + ' ')
     when :spacey_double; quoted_row_renderer('"', separator + ' ')
     else quoted_row_renderer('"', separator)

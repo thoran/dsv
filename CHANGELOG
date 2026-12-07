@@ -1,5 +1,13 @@
 # dsv/CHANGELOG
 
+## 20261207
+
+0.16.6: :single_quoted and :single_quotes write single quotes.
+
+1. ~ row_renderer(): :single_quoted and :single_quotes write single quotes, as they read. They had written double quotes.
+2. ~ test/dsv_test.rb: Writing under :single_quoted and :single_quotes, as Symbols and as Strings, and under :double_quoted and :double_quotes, is tested.
+3. ~ DSV::VERSION: /0.16.5/0.16.6/
+
 ## 20261206
 
 0.16.5: Be able to select columns with symbols.
