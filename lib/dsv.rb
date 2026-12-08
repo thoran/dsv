@@ -23,20 +23,44 @@ class DSV
     single: :single, single_quoted: :single, single_quotes: :single
   }
 
+  FILE_MODES = {
+    %w{r read_only read-only readonly} => 'r',
+    %w{r+ rw read_write read-write readwrite} => 'r+',
+    %w{w write_only write-only writeonly} => 'w',
+    %w{w+} => 'w+',
+    %w{a append} => 'a',
+    %w{a+} => 'a+'
+  }.flat_map{|names, mode| names.collect{|name| [name, mode]}}.to_h
+
+  OPTIONS = [
+    :as_array,
+    :col_sep, :column_separator,
+    :columns,
+    :header, :header_row, :headers,
+    :mode,
+    :permissions,
+    :quote,
+    :row_sep, :row_separator,
+    :selected_columns
+  ]
+
   class << self
     def extract_options(args)
       args.last.is_a?(::Hash) ? args.pop : {}
     end
 
     def normalised_mode(mode)
-      case mode.to_s
-      when 'r', 'r+', 'w', 'w+', 'a', 'a+'; mode.to_s
-      when 'read_only', 'read-only', 'readonly'; 'r'
-      when 'rw', 'read_write', 'read-write', 'readwrite'; 'r+'
-      when 'write_only', 'write-only', 'writeonly'; 'w'
-      when 'append'; 'a'
-      else 'r'
+      FILE_MODES.fetch((mode || 'r').to_s) do
+        raise ::ArgumentError, "#{mode.inspect} is not a file mode; give one of #{FILE_MODES.keys.collect(&:inspect).join(', ')}"
       end
+    end
+
+    def validate_options(options, known = OPTIONS)
+      return if options.empty?
+      unknown = options.keys - known
+      return if unknown.empty?
+      copula = unknown.count > 1 ? 'are not options' : 'is not an option'
+      raise ::ArgumentError, "#{unknown.collect(&:inspect).join(', ')} #{copula}; give any of #{known.collect(&:inspect).join(', ')}"
     end
 
     def source_type(source, mode = nil)
@@ -130,6 +154,8 @@ class DSV
 
     def parse_line(raw_row, *args) # For stdlib CSV compatibility.
       options = DSV.extract_options(args)
+      raise ::ArgumentError, "parse_line takes a row and options, not #{args.collect(&:inspect).join(', ')}" unless args.empty?
+      DSV.validate_options(options, [:col_sep, :column_separator, :quote, :row_sep, :row_separator])
       row_separator = options[:row_separator] || options[:row_sep] || "\n"
       column_separator = options[:column_separator] || options[:col_sep] || ','
       sc = DSV::String.new(raw_row, quote: options[:quote], as_array: true, row_separator: row_separator, column_separator: column_separator)
@@ -371,6 +397,8 @@ class DSV
 
   def initialize(source, *args)
     options = DSV.extract_options(args)
+    raise ::ArgumentError, "new takes a source and options, not #{args.collect(&:inspect).join(', ')}" unless args.empty?
+    DSV.validate_options(options)
     @source = (
       if source.is_a?(::String)
         DSV.source_type(source, options[:mode]).source(source, options)

@@ -12,6 +12,8 @@ The default, `:unspecified`, declares nothing: it reads bare and quoted fields t
 
 Nothing else is guessed either: an unknown mode or option raises; and from 2.0, a source is given as a path or as text, never inferred from whether a file of that name exists.
 
+Strictness is opted into. What is given is checked once, when it is given; a check on every row is made only where it is asked for, so that whoever is sure of a file pays nothing for it.
+
 ### Faster, better, and more compliant
 
 Each without costing either of the others. Speed is measured against stdlib CSV, not claimed. Speed comes from keeping the work in Ruby's C: few Ruby-level steps, few allocations, and few checks per row.
@@ -30,11 +32,11 @@ A fix is a patch. Anything which is not a fix is at least a minor, as is a fix w
 
 ## Releases
 
-### 0.18.0: nothing ignored
+### 0.19.0: nothing ignored
 
-Everything given to dsv is held to what it says. An unknown file mode or option raises, where it is read as `r` or not at all, and so does an argument which `new` does not take; a row to be written which holds none of the columns raises, where it is written blank, as does a selection naming a column which the header does not, where it is read as `nil` or left out. A minor, since calls which run today raise.
+A selection naming a column not among the columns raises: from `read` and `each`, where it is read as `nil` or left out, and from `write`, where it is written as a column of nothing. A minor, since calls which run today raise.
 
-### 0.19.0: column names in one place
+### 0.20.0: column names in one place
 
 Column names are held in one place, so that what is written differs from what was read only through the selection given to `write`. A minor, since rows read after `attributes=` are keyed by the names given.
 

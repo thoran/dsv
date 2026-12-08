@@ -2,6 +2,21 @@
 
 ## 20261209
 
+0.18.0: An unknown file mode, option or argument raises.
+
+1. + DSV::FILE_MODES: Each file mode's name and its other names, mapped to the mode.
+2. + DSV::OPTIONS: The options which new takes.
+3. ~ DSV.normalised_mode: The mode is looked up in FILE_MODES, r where none is given. A name which is not a file mode raises ArgumentError, naming those which are; it had been read as r.
+4. + DSV.validate_options: An option which is not known raises ArgumentError, naming every one given and those taken.
+5. ~ DSV.new: An option which is not one of OPTIONS, or an argument besides the source and its options, raises ArgumentError; each had been ignored.
+6. ~ DSV.parse_line: An option besides the column and row separators and the quote mode, or an argument besides the row and its options, raises ArgumentError; each had been ignored.
+7. ~ test/dsv_test.rb: An unknown file mode, option and argument refused, file modes by each name, and parse_line's options are tested.
+8. ~ README.md: The mistakes which raise ArgumentError are listed.
+9. ~ TODO: An unknown file mode, option or argument is gone, and a row to be written holding none of the columns, to PROPOSED.md. A selection is checked from write too. The jobs are renumbered.
+10. ~ ROADMAP.md: Strictness is opted into: what is given is checked once, and a row only where asked. Nothing ignored is 0.19.0, a selection alone, and column names in one place is 0.20.0.
+11. ~ PROPOSED.md: Checks on every row, opted into, is added.
+12. ~ DSV::VERSION: /0.17.1/0.18.0/
+
 0.17.1: parse_line no longer opens a file of the same name as the row.
 
 1. ~ DSV.parse_line: The row is given to DSV::String.new rather than DSV.new, which opened any file of the same name as the row and left it open.

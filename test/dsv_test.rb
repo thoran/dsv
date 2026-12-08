@@ -275,6 +275,12 @@ describe DSV do
       _(DSV.parse_line("\"a,b\",\"c\"\n", quote: :double)).must_equal ['a,b', 'c']
     end
 
+    it "refuses an option it does not take, and an argument besides the row and its options" do
+      error = _{DSV.parse_line("a,b\n", headers: true)}.must_raise ArgumentError
+      _(error.message).must_include ':headers is not an option'
+      _{DSV.parse_line("a,b\n", 1)}.must_raise ArgumentError
+    end
+
     it "leaves the caller's string as it was" do
       line = "1,2,3\n"
       DSV.parse_line(line)
@@ -432,6 +438,33 @@ describe DSV do
         _(error.message).must_include ':unquoted'
         _{DSV.new(DATA).quote = given}.must_raise ArgumentError
       end
+    end
+
+    it "refuses a file mode it does not know, naming those it does" do
+      ['rx', :readwrite_only, 'appending'].each do |given|
+        error = _{DSV.new(DATA, mode: given)}.must_raise ArgumentError
+        _(error.message).must_include given.inspect
+        _(error.message).must_include '"r+"'
+      end
+    end
+
+    it "takes a file mode by any of its names, as a String or a Symbol" do
+      {nil => 'r', 'r' => 'r', :readonly => 'r', 'read-write' => 'r+', :append => 'a'}.each do |given, mode|
+        _(DSV.normalised_mode(given)).must_equal mode
+      end
+    end
+
+    it "refuses an option it does not know, naming every one given and those it takes" do
+      error = _{DSV.new(DATA, headres: true, colum_separator: ';')}.must_raise ArgumentError
+      _(error.message).must_include ':headres, :colum_separator are not options'
+      _(error.message).must_include ':column_separator'
+      _{DSV.new(DATA, 'headers' => true)}.must_raise ArgumentError
+    end
+
+    it "refuses an argument besides the source and its options" do
+      error = _{DSV.new(DATA, 'r', headers: true)}.must_raise ArgumentError
+      _(error.message).must_include '"r"'
+      _{DSV.header_row(DATA, :a, headers: true)}.must_raise ArgumentError
     end
 
     it "gives its own defaults frozen" do

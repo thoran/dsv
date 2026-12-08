@@ -6,6 +6,10 @@ What is undecided, under a heading for each theme or change, a theme's heading m
 
 Whether to add anything which is done on every row read or written, such as counting lines as they are read. With one read loop, checking whether the option is on costs every row something, even when it is off. With a loop of its own for the option, chosen when the DSV is created, as ROADMAP has `line_numbers:`, a row pays nothing when the option is off, but there is another loop to keep in step with the rest. Either way it makes DSV more complex, and is worth adding only where what it gives outweighs that.
 
+## Checks on every row, opted into
+
+An option turning on checks made on each row read or written, off by default. Which checks it carries, such as a row to be written which holds none of the columns raising, or `parse_row` checking its selection as `read` does; whether `field_count:` and `:rfc_4180` are among them; and its name, such as `strict:`.
+
 ## Arrays read directly
 
 Whether `as_array:` returns the fields as they are split, rather than building a Hash and then an Array from it, as TODO has under Speed, results unchanged. Under `:none`, on rows of ten plain fields, splitting alone takes under half the time Hash rows take, where `as_array:` now takes two thirds as long again as Hash rows. The results are the same only where nothing is selected and either no columns are named or every row is as wide as the columns named, since `values_in_order()` pads a short row with nils and drops the extra fields of a long one. The path would be chosen once, when the DSV is created.

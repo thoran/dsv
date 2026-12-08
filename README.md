@@ -112,7 +112,7 @@ A space after each separator is part of the column separator, so `column_separat
 
 Input which isn't RFC 4180 is read to one rule. A quote opens a field only at the start of one, so a quote anywhere else, as in `12" pizza`, is data. A quoted field closes only at a quote followed by the separator or the end of the row, so one which doesn't close by the end of the source, as `"abc` or `"ab"c` doesn't, raises `DSV::UnterminatedQuote`, whose `line` is the line its row began on.
 
-Every error about the data is a `DSV::Error`: `UnterminatedQuote`, and `UnexpectedRow`, a row which contradicts its mode, of which `UnquotedField` is one kind. A mistake in the options is an `ArgumentError`.
+Every error about the data is a `DSV::Error`: `UnterminatedQuote`, and `UnexpectedRow`, a row which contradicts its mode, of which `UnquotedField` is one kind. A mistake in what is given is an `ArgumentError`: an option, file mode or quote mode not known, or an argument which `new` does not take.
 
 ### Writing
 
