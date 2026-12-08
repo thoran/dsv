@@ -470,15 +470,15 @@ class DSV
     end
   end
 
-  def split_wholly_quoted(row, quote)
-    raise UnquotedField.new(quote == "'" ? :single : :double) unless row.start_with?(quote)
-    fields = split_on(row.delete_prefix(quote), quoted_separator(quote))
-    return reassemble_wholly_quoted_fields(row, quote) unless fields.last && trailing_quotes(fields.last, -1, quote.getbyte(0)).odd?
-    fields[-1] = fields.last.delete_suffix(quote)
-    unescaped_fields(fields, quote) || reassemble_wholly_quoted_fields(row, quote)
+  def split_wholly_quoted(row, quote_char)
+    raise UnquotedField.new(quote_char == "'" ? :single : :double) unless row.start_with?(quote_char)
+    fields = split_on(row.delete_prefix(quote_char), quoted_separator(quote_char))
+    return reassemble_wholly_quoted_fields(row, quote_char) unless fields.last && trailing_quotes(fields.last, -1, quote_char.getbyte(0)).odd?
+    fields[-1] = fields.last.delete_suffix(quote_char)
+    unescaped_fields(fields, quote_char) || reassemble_wholly_quoted_fields(row, quote_char)
   end
 
-  def reassemble_wholly_quoted_fields(row, quote)
+  def reassemble_wholly_quoted_fields(row, quote_char)
     pieces, separators = (
       if @column_separator.is_a?(::Regexp)
         pieces_and_separators(row, @column_separator)
@@ -488,40 +488,40 @@ class DSV
     )
     fields = []
     buffer = nil
-    quote_byte, escaped = quote.getbyte(0), quote * 2
+    quote_byte, escaped = quote_char.getbyte(0), quote_char * 2
     pieces.each_with_index do |piece, i|
       if buffer && trailing_quotes(piece, -1, quote_byte).even?
         buffer << separator_before(i, separators) << piece
       elsif buffer
-        fields << (buffer << separator_before(i, separators) << piece.delete_suffix(quote)).gsub(escaped, quote)
+        fields << (buffer << separator_before(i, separators) << piece.delete_suffix(quote_char)).gsub(escaped, quote_char)
         buffer = nil
-      elsif !piece.start_with?(quote)
-        raise UnquotedField.new(quote == "'" ? :single : :double)
+      elsif !piece.start_with?(quote_char)
+        raise UnquotedField.new(quote_char == "'" ? :single : :double)
       elsif trailing_quotes(piece, 0, quote_byte).even?
-        buffer = +piece.delete_prefix(quote)
+        buffer = +piece.delete_prefix(quote_char)
       else
-        fields << piece.delete_prefix(quote).delete_suffix(quote).gsub(escaped, quote)
+        fields << piece.delete_prefix(quote_char).delete_suffix(quote_char).gsub(escaped, quote_char)
       end
     end
     fields unless buffer
   end
 
-  def unescaped_fields(fields, quote)
-    escaped = quote * 2
+  def unescaped_fields(fields, quote_char)
+    escaped = quote_char * 2
     fields.collect do |field|
-      next field unless field.include?(quote)
-      unescaped = field.gsub(escaped, quote)
-      return nil unless field.count(quote) == 2 * unescaped.count(quote)
+      next field unless field.include?(quote_char)
+      unescaped = field.gsub(escaped, quote_char)
+      return nil unless field.count(quote_char) == 2 * unescaped.count(quote_char)
       unescaped
     end
   end
 
-  def quoted_separator(quote)
-    (@quoted_separators ||= {})[quote] ||= (
+  def quoted_separator(quote_char)
+    (@quoted_separators ||= {})[quote_char] ||= (
       if @column_separator.is_a?(::Regexp)
-        ::Regexp.new(quote + '(?:' + @column_separator.source + ')' + quote, @column_separator.options)
+        ::Regexp.new(quote_char + '(?:' + @column_separator.source + ')' + quote_char, @column_separator.options)
       else
-        quote + @column_separator + quote
+        quote_char + @column_separator + quote_char
       end
     )
   end
@@ -625,13 +625,13 @@ class DSV
     @source.write(@render_row.call(values))
   end
 
-  def writable_column_separator
+  def write_column_separator
     raise ::ArgumentError, "a Regexp column separator can be read with, not written with; give a String to write" if @column_separator.is_a?(::Regexp)
     @column_separator
   end
 
   def row_renderer
-    separator = writable_column_separator
+    separator = write_column_separator
     case @quote&.to_sym
     when :none, :unquoted; unquoted_row_renderer(separator)
     when :spacey_none, :spacey_unquoted; unquoted_row_renderer(separator + ' ')
@@ -642,9 +642,9 @@ class DSV
     end
   end
 
-  def quoted_row_renderer(quote, separator)
-    doubled_quote = quote * 2
-    ->(values){values.collect{|value| quote + value.to_s.gsub(quote, doubled_quote) + quote}.join(separator) + @row_separator}
+  def quoted_row_renderer(quote_char, separator)
+    doubled_quote = quote_char * 2
+    ->(values){values.collect{|value| quote_char + value.to_s.gsub(quote_char, doubled_quote) + quote_char}.join(separator) + @row_separator}
   end
 
   def unquoted_row_renderer(separator)

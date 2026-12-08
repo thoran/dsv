@@ -1,5 +1,16 @@
 # dsv/CHANGELOG
 
+## 20261208
+
+0.16.8: The quote character is named quote_char, so that it is not taken for the quote mode.
+
+1. ~ split_wholly_quoted(), reassemble_wholly_quoted_fields(), unescaped_fields(), quoted_separator(), quoted_row_renderer(): The quote character they take is quote_char, quote being the quote mode.
+2. /writable_column_separator()/write_column_separator()/
+3. ~ TODO: Modes by name gains an unknown quote mode raising, from Nothing ignored, the spacey modes removed, and column_separator=, in place of the reader chosen once and the spacey modes read; Path or text, The columns in the order selected and Streaming come last, Streaming as two jobs; Speed, results unchanged gains four jobs making fewer objects a row read, and one making fewer a row written; the line number job leaves out line_numbers:; Nothing ignored gains a row to be written holding none of the columns and a selection naming a column which the header does not, each raising; the job for minimal quoting names :minimal, read as :unspecified reads, :unspecified writing every field quoted still; and the jobs are numbered from 1.
+4. ~ ROADMAP.md: It is undated. 0.17.0 raises on an unknown mode, removes the spacey modes and has the column separator set after new, rather than choosing the reader once and reading the spacey modes. 0.18.0 leaves out the quote mode, and refuses a row to be written holding none of the columns and a selection naming a column which the header does not. Path or text moves from 0.20.0, the columns in the order selected from 0.19.0, and streaming from 0.21.0, each to 2.0, since SimpleCSV guessed a source, gave the file's order and never streamed. DSV::CSV comes after streaming, in 1.x or 2.0, and whether line_numbers: comes is left to PROPOSED.md.
+5. ~ PROPOSED.md: Work done on every row asks whether to add anything done on every row read or written; Arrays read directly asks whether as_array: returns the fields as they are split, and whether that belongs in DSV; Different formats for reading and writing asks whether a DSV holds a format to write beside the one it reads, or from 2.0 has its format fixed at new; Streaming asks whether it comes in 1.x beside each, and how an error's line is found. Path or text asks how DSV.new is told once neither is inferred. Column names in one place asks whether rows read can come back keyed by Symbols.
+6. ~ DSV::VERSION: /0.16.7/0.16.8/
+
 ## 20261207
 
 0.16.7: Changes to quote, header_row, and row_separator after instantiation now take effect for reading and writing.
