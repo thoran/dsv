@@ -16,6 +16,13 @@ require 'DSV/UnexpectedRow'
 require 'DSV/UnquotedField'
 
 class DSV
+  QUOTE_MODES = {
+    unspecified: :unspecified,
+    unquoted: :unquoted, none: :unquoted,
+    double: :double, double_quoted: :double, double_quotes: :double,
+    single: :single, single_quoted: :single, single_quotes: :single
+  }
+
   class << self
     def extract_options(args)
       args.last.is_a?(::Hash) ? args.pop : {}
@@ -149,10 +156,18 @@ class DSV
   )
 
   attr_reader(
+    :column_separator,
     :header_row,
     :quote,
     :row_separator
   )
+
+  def column_separator=(column_separator)
+    @column_separator = column_separator
+    @quoted_separators = nil
+    @render_row = nil
+    forget_columns
+  end
 
   def header_row=(header_row)
     @header_row = header_row
@@ -160,7 +175,7 @@ class DSV
   end
 
   def quote=(quote)
-    @quote = quote
+    @quote = QUOTE_MODES.fetch((quote || :unspecified).to_s.to_sym){raise ::ArgumentError, "#{quote.inspect} is not a quote mode; give one of #{QUOTE_MODES.keys.collect(&:inspect).join(', ')}"}
     @render_row = nil
     forget_columns
   end
@@ -365,9 +380,9 @@ class DSV
     )
     @header_row = options[:header_row] || options[:headers] || options[:header] || false
     @mode = DSV.normalised_mode(options[:mode])
-    @quote = options[:quote] || nil
     @row_separator = options[:row_separator] || options[:row_sep] || "\n"
     @column_separator = options[:column_separator] || options[:col_sep] || ','
+    self.quote = options[:quote]
     @selected_columns = options[:selected_columns]
     @as_array = options[:as_array] || false
     if options[:columns]
@@ -431,15 +446,11 @@ class DSV
 
   def split_row(raw_row)
     row = raw_row.chomp(@row_separator)
-    case @quote&.to_sym
-    when :none, :unquoted
-      split_on(row, @column_separator)
-    when :double, :double_quoted, :double_quotes
-      split_wholly_quoted(row, '"')
-    when :single, :single_quoted, :single_quotes
-      split_wholly_quoted(row, "'")
-    else
-      split_quoted(row)
+    case @quote
+    when :unquoted; split_on(row, @column_separator)
+    when :double; split_wholly_quoted(row, '"')
+    when :single; split_wholly_quoted(row, "'")
+    else split_quoted(row)
     end
   end
 
@@ -471,7 +482,7 @@ class DSV
   end
 
   def split_wholly_quoted(row, quote_char)
-    raise UnquotedField.new(quote_char == "'" ? :single : :double) unless row.start_with?(quote_char)
+    raise UnquotedField.new(@quote) unless row.start_with?(quote_char)
     fields = split_on(row.delete_prefix(quote_char), quoted_separator(quote_char))
     return reassemble_wholly_quoted_fields(row, quote_char) unless fields.last && trailing_quotes(fields.last, -1, quote_char.getbyte(0)).odd?
     fields[-1] = fields.last.delete_suffix(quote_char)
@@ -496,7 +507,7 @@ class DSV
         fields << (buffer << separator_before(i, separators) << piece.delete_suffix(quote_char)).gsub(escaped, quote_char)
         buffer = nil
       elsif !piece.start_with?(quote_char)
-        raise UnquotedField.new(quote_char == "'" ? :single : :double)
+        raise UnquotedField.new(@quote)
       elsif trailing_quotes(piece, 0, quote_byte).even?
         buffer = +piece.delete_prefix(quote_char)
       else
@@ -632,12 +643,9 @@ class DSV
 
   def row_renderer
     separator = write_column_separator
-    case @quote&.to_sym
-    when :none, :unquoted; unquoted_row_renderer(separator)
-    when :spacey_none, :spacey_unquoted; unquoted_row_renderer(separator + ' ')
-    when :single, :single_quoted, :single_quotes; quoted_row_renderer("'", separator)
-    when :spacey_single; quoted_row_renderer("'", separator + ' ')
-    when :spacey_double; quoted_row_renderer('"', separator + ' ')
+    case @quote
+    when :unquoted; unquoted_row_renderer(separator)
+    when :single; quoted_row_renderer("'", separator)
     else quoted_row_renderer('"', separator)
     end
   end

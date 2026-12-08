@@ -2,6 +2,21 @@
 
 ## 20261208
 
+0.17.0: An unknown quote mode raises, where it was read as unspecified, and the spacey modes give way to the column separator.
+
+1. + DSV::QUOTE_MODES: Each quote mode's name and its aliases, mapped to its name. :unspecified names the default, and :unquoted the mode reading no quotes, :none being an alias.
+2. - :spacey_unquoted, :spacey_none, :spacey_double, :spacey_single: A space after the separator belongs to the column separator, which already says it.
+3. ~ quote, quote=: The mode is set by its name or an alias, and quote returns the name, :unspecified where none is given. A name which is not a mode raises ArgumentError, naming those which are; it had been read as :unspecified.
+4. + column_separator, + column_separator=: The column separator can be read and set, as the row separator can. Set before any rows are read, it has the header read again with it, unless the columns were given; set after, it is for writing.
+5. ~ split_row(): The mode is matched by its name alone.
+6. ~ split_wholly_quoted(), reassemble_wholly_quoted_fields(): UnquotedField is given the mode in force.
+7. ~ test/dsv_test.rb: The mode's name, a quote mode not known refused, the spacey modes included, a space after the column separator read and written under each mode, :unspecified written, and the column separator set before reading and before writing, under r+ included, are tested, as is the column separator's reader.
+8. ~ README.md: The modes are named, and :none is given as another name for :unquoted. A name which is not a mode raises. A space after each separator is given as part of the column separator, as the spacey modes gave it. The column separator can be set after new, as the quote mode, row separator and header_row can.
+9. ~ TODO: Modes by name is gone, and the jobs are renumbered.
+10. ~ ROADMAP.md: 0.17.0 is gone. The philosophy names :unspecified and :unquoted.
+11. ~ PROPOSED.md: Different formats for reading and writing has the column separator set after new from 0.17.0.
+12. ~ DSV::VERSION: /0.16.8/0.17.0/
+
 0.16.8: The quote character is named quote_char, so that it is not taken for the quote mode.
 
 1. ~ split_wholly_quoted(), reassemble_wholly_quoted_fields(), unescaped_fields(), quoted_separator(), quoted_row_renderer(): The quote character they take is quote_char, quote being the quote mode.

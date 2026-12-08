@@ -390,27 +390,47 @@ describe DSV do
       _(DSV.read(DATA, headers: true, selected_columns: [0, 2])).must_equal [{0 => '1', 2 => '3'}, {0 => '4', 2 => '6'}]
     end
 
-    it "exposes the options as accessors, quote defaulting to nil" do
+    it "exposes the options as accessors, quote defaulting to :unspecified" do
       csv = DSV.new(DATA, headers: true, mode: 'r', quote: :none, row_separator: "\n", as_array: false)
       _(csv.header_row).must_equal true
       _(csv.header_row?).must_equal true
       _(csv.mode).must_equal 'r'
-      _(csv.quote).must_equal :none
+      _(csv.quote).must_equal :unquoted
       _(csv.row_separator).must_equal "\n"
+      _(csv.column_separator).must_equal ','
       _(csv.as_array).must_equal false
       _(DSV.new(DATA).header_row?).must_equal false
-      _(DSV.new(DATA).quote).must_be_nil
+      _(DSV.new(DATA).quote).must_equal :unspecified
+    end
+
+    it "gives quote as the mode's name, whichever alias was given" do
+      {nil => :unspecified, :unspecified => :unspecified, :none => :unquoted, 'none' => :unquoted, :double_quotes => :double, 'single' => :single, :single_quoted => :single}.each do |given, name|
+        _(DSV.new(DATA, quote: given).quote).must_equal name
+      end
+      csv = DSV.new(DATA)
+      csv.quote = :double_quoted
+      _(csv.quote).must_equal :double
+    end
+
+    it "refuses a quote mode it does not know, naming those it does" do
+      [:dubble, 'nonsense', :spacey_double, 'spacey_single', 1].each do |given|
+        error = _{DSV.new(DATA, quote: given)}.must_raise ArgumentError
+        _(error.message).must_include given.inspect
+        _(error.message).must_include ':unquoted'
+        _{DSV.new(DATA).quote = given}.must_raise ArgumentError
+      end
     end
 
     it "gives its own defaults frozen" do
       csv = DSV.new("a,b\n")
       _(csv.row_separator).must_be :frozen?
+      _(csv.column_separator).must_be :frozen?
       _(csv.mode).must_be :frozen?
     end
 
     it "has its interface public and its internals private" do
       csv = DSV.new(DATA, headers: true)
-      [:quote, :quote=, :header_row=, :row_separator=, :close, :read, :read_header, :parse, :columns, :columns=, :repeated_names, :parse_row, :write, :write_header, :write_row, :each, :attributes, :attributes=, :header_row?, :first_row, :to_a].each{|name| _(csv.public_methods).must_include name}
+      [:quote, :quote=, :column_separator, :column_separator=, :header_row=, :row_separator=, :close, :read, :read_header, :parse, :columns, :columns=, :repeated_names, :parse_row, :write, :write_header, :write_row, :each, :attributes, :attributes=, :header_row?, :first_row, :to_a].each{|name| _(csv.public_methods).must_include name}
       [:selection, :split_row, :split_on, :split_quoted, :split_wholly_quoted, :reassemble_wholly_quoted_fields, :parse_fields, :row_renderer, :forget_columns].each{|name| _(csv.private_methods).must_include name}
     end
 
@@ -624,8 +644,9 @@ describe DSV do
       _(DSV.read("\"x;y\",2\n", column_separator: /(;|,)/)).must_equal [{0 => 'x;y', 1 => '2'}]
     end
 
-    it "reads with a regular expression separator under the spacey quote modes" do
-      _(DSV.read("1, 2\n", quote: :spacey_none, column_separator: /,\s*/)).must_equal [{0 => '1', 1 => '2'}]
+    it "reads a regular expression separator taking the spaces after it, unquoted or wholly quoted" do
+      _(DSV.read("1, 2\n", quote: :none, column_separator: /,\s*/)).must_equal [{0 => '1', 1 => '2'}]
+      _(DSV.read("'1';  '2'\n", quote: :single, column_separator: /;\s*/)).must_equal [{0 => '1', 1 => '2'}]
     end
   end
 
@@ -775,6 +796,20 @@ describe DSV do
     it "reads back what it writes under quote: :single" do
       output = written(headers: true, columns: ['a', 'b'], quote: :single){|csv| csv.rows = [{'a' => "it's, here", 'b' => "x\ny"}]; csv.write}
       _(DSV.read(output, headers: true, quote: :single)).must_equal [{'a' => "it's, here", 'b' => "x\ny"}]
+    end
+
+    it "reads back what it writes with a space after each separator, under each mode" do
+      quoted = [{'a' => 'x, y', 'b' => "it's \"so\""}]
+      {unquoted: [{'a' => 'x;y', 'b' => '2'}], double: quoted, single: quoted}.each do |mode, rows|
+        output = written(headers: true, columns: ['a', 'b'], quote: mode, column_separator: ', '){|csv| csv.rows = rows; csv.write}
+        _(DSV.read(output, headers: true, quote: mode, column_separator: ', ')).must_equal rows
+      end
+    end
+
+    it "raises UnquotedField under :double with a space after each separator on a field which is not quoted" do
+      error = _{DSV.read("\"a\", \"b\"\n\"1\", 2\n", headers: true, quote: :double, column_separator: ', ')}.must_raise DSV::UnquotedField
+      _(error.mode).must_equal :double
+      _(error.line).must_equal 2
     end
 
     it "reads with the quote of a mode set after construction" do
@@ -949,9 +984,14 @@ describe DSV do
       _(DSV.read(output, headers: true, column_separator: '|', row_separator: "\r\n")).must_equal [{'a' => 'x|y', 'b' => '2'}]
     end
 
-    it "writes the spacey modes with a space after each separator" do
-      _(written(columns: [:a, :b], quote: :spacey_none){|csv| csv.write_row('a' => 1, 'b' => 2)}).must_equal "1, 2\n"
-      _(written(columns: [:a, :b], quote: :spacey_double){|csv| csv.write_row('a' => 1, 'b' => 2)}).must_equal "\"1\", \"2\"\n"
+    it "writes a space after each separator where the column separator has one, under each mode" do
+      _(written(columns: [:a, :b], quote: :none, column_separator: ', '){|csv| csv.write_row('a' => 1, 'b' => 2)}).must_equal "1, 2\n"
+      _(written(columns: [:a, :b], quote: :double, column_separator: ', '){|csv| csv.write_row('a' => 1, 'b' => 2)}).must_equal "\"1\", \"2\"\n"
+      _(written(columns: [:a, :b], quote: :single, column_separator: ', '){|csv| csv.write_row('a' => 1, 'b' => 2)}).must_equal "'1', '2'\n"
+    end
+
+    it "writes double-quoted under :unspecified" do
+      _(written(columns: [:a, :b], quote: :unspecified){|csv| csv.write_row('a' => 1, 'b' => 2)}).must_equal "\"1\",\"2\"\n"
     end
 
     it "refuses to write with a regular expression separator, there being no one string to write between fields" do
@@ -970,6 +1010,18 @@ describe DSV do
     it "reads the header and the rows with a row separator set before reading" do
       csv = DSV.new("a,b|1,2|", headers: true)
       csv.row_separator = '|'
+      _(csv.read).must_equal [{'a' => '1', 'b' => '2'}]
+    end
+
+    it "reads the header and the rows with a column separator set before reading" do
+      csv = DSV.new("a;b\n1;2\n", headers: true)
+      csv.column_separator = ';'
+      _(csv.read).must_equal [{'a' => '1', 'b' => '2'}]
+      csv = DSV.new(%Q{"a";"b"\n"1;2";"3"\n}, headers: true, quote: :double)
+      csv.column_separator = ';'
+      _(csv.read).must_equal [{'a' => '1;2', 'b' => '3'}]
+      csv = DSV.new("a; b\n1; 2\n", headers: true, quote: :none)
+      csv.column_separator = '; '
       _(csv.read).must_equal [{'a' => '1', 'b' => '2'}]
     end
 
@@ -996,8 +1048,10 @@ describe DSV do
       _(csv.read).must_equal [{'x' => '"1"', 'y' => '2'}]
     end
 
-    it "writes under a quote mode, row separator and header_row set before writing" do
+    it "writes under a quote mode, column separator, row separator and header_row set before writing" do
       _(written(columns: [:a, :b]){|csv| csv.quote = :single; csv.write_row('a' => 1, 'b' => 2)}).must_equal "'1','2'\n"
+      _(written(columns: [:a, :b], quote: :none){|csv| csv.column_separator = "\t"; csv.write_row('a' => 1, 'b' => 2)}).must_equal "1\t2\n"
+      _(written(columns: [:a, :b], quote: :none, column_separator: ', '){|csv| csv.write_row('a' => 1, 'b' => 2); csv.column_separator = '; '; csv.write_row('a' => 3, 'b' => 4)}).must_equal "1, 2\n3; 4\n"
       _(written(columns: [:a, :b], quote: :none){|csv| csv.row_separator = "\r\n"; csv.write_row('a' => 1, 'b' => 2)}).must_equal "1,2\r\n"
       _(written(columns: [:a, :b], quote: :none){|csv| csv.header_row = true; csv.rows = [{'a' => 1, 'b' => 2}]; csv.write}).must_equal "a,b\n1,2\n"
       _(written(headers: true, columns: [:a, :b], quote: :none){|csv| csv.header_row = false; csv.rows = [{'a' => 1, 'b' => 2}]; csv.write}).must_equal "1,2\n"
@@ -1005,8 +1059,8 @@ describe DSV do
 
     it "reads with the format given and writes with the format set after reading, under r+" do
       with_file("a,b\n1,2\n") do |path|
-        DSV.open(path, mode: 'r+', headers: true){|csv| csv.rows = csv.read; csv.quote = :unquoted; csv.row_separator = "\r\n"; csv.write}
-        _(File.read(path)).must_equal "a,b\r\n1,2\r\n"
+        DSV.open(path, mode: 'r+', headers: true){|csv| csv.rows = csv.read; csv.quote = :unquoted; csv.column_separator = ';'; csv.row_separator = "\r\n"; csv.write}
+        _(File.read(path)).must_equal "a;b\r\n1;2\r\n"
       end
     end
   end

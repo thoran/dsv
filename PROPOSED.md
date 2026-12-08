@@ -31,7 +31,7 @@ Whether it replaces the string operations used now, once judged against them.
 
 ## Different formats for reading and writing
 
-Whether a DSV holds a format to write beside the one it reads, so that a file can be read in one format and written in another, in place under `r+` or from one source to another, with both given at `new`. One column separator, one row separator and one quote mode now serve both: either separator may be any String, a row separator other than a linefeed included. From 0.16.7 the quote mode and the row separator can be set after `new`, and once rows have been read what is set is used for writing, so the format can be changed between reading and writing, though not held beside the other.
+Whether a DSV holds a format to write beside the one it reads, so that a file can be read in one format and written in another, in place under `r+` or from one source to another, with both given at `new`. One column separator, one row separator and one quote mode now serve both: either separator may be any String, a row separator other than a linefeed included. From 0.16.7 the quote mode and the row separator can be set after `new`, and from 0.17.0 the column separator, and once rows have been read what is set is used for writing, so the format can be changed between reading and writing, though not held beside the other.
 
 - Write-side options beside the read ones: `write_column_separator:`, `write_row_separator:` and `write_quote:`, each defaulting to its read counterpart, so that what is read is written as it came unless told otherwise.
 - In time, every other dimension of the format, such as the encoding, so that what is read and what is written can differ on all of them.

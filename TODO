@@ -1,60 +1,52 @@
 # TODO
 
-## Modes by name
-
-1. :unspecified, the name of the default, which quote returns where no mode is given.
-2. :unquoted, the name of the mode reading no quotes, :none kept as an alias.
-3. A name which is not a quote mode raises ArgumentError, naming those which are.
-4. The spacey modes removed, a space after each separator being part of the column separator.
-5. column_separator=, as row_separator= is.
-
 ## Nothing ignored
 
-6. An unknown file mode or option raises ArgumentError, as does an argument which new does not take.
-7. A row to be written which holds none of the columns raises.
-8. A selection naming a column which the header does not raises.
+1. An unknown file mode or option raises ArgumentError, as does an argument which new does not take.
+2. A row to be written which holds none of the columns raises.
+3. A selection naming a column which the header does not raises.
 
 ## Column names in one place
 
-9. attributes= setting columns, attributes always worked out from columns; rows read afterwards keyed by those names.
+4. attributes= setting columns, attributes always worked out from columns; rows read afterwards keyed by those names.
 
 ## Checked and measured
 
-10. A corpus in the tests, a day of NEMWEB's dispatch files, trimmed, and the RFC 4180 cases, each checked against stdlib CSV's rows.
-11. A benchmark script against stdlib CSV, and the README's speed sentence written from its output.
-12. The README showing every mode by example, and a table matching each to stdlib CSV's and Python's settings.
+5. A corpus in the tests, a day of NEMWEB's dispatch files, trimmed, and the RFC 4180 cases, each checked against stdlib CSV's rows.
+6. A benchmark script against stdlib CSV, and the README's speed sentence written from its output.
+7. The README showing every mode by example, and a table matching each to stdlib CSV's and Python's settings.
 
 ## Speed, results unchanged
 
-13. A per-row fast path for the default: split, the fields bare or wrapped in two quotes unwrapped, any other row read in full.
-14. as_array: returning the split fields, rather than building a Hash and then an Array from it.
-15. Rows built by zip.to_h.
-16. One String for each quoted field, piece[1..-2], with gsub only where the field holds a doubled quote.
-17. Lines read by each with chomp: true, rather than chomped apart.
-18. parse_fields called without a splat.
-19. The Array which split returns reused, rather than another built from it.
-20. Fewer objects made a row written, the writer's own traced first: 57 a row writing a day of NEMWEB's dispatch files, where stdlib CSV makes 3.
-21. The scanner-based parser, at the tag scanner-parser-20261006, judged against the string operations used now.
+8. A per-row fast path for the default: split, the fields bare or wrapped in two quotes unwrapped, any other row read in full.
+9. as_array: returning the split fields, rather than building a Hash and then an Array from it.
+10. Rows built by zip.to_h.
+11. One String for each quoted field, piece[1..-2], with gsub only where the field holds a doubled quote.
+12. Lines read by each with chomp: true, rather than chomped apart.
+13. parse_fields called without a splat.
+14. The Array which split returns reused, rather than another built from it.
+15. Fewer objects made a row written, the writer's own traced first: 57 a row writing a day of NEMWEB's dispatch files, where stdlib CSV makes 3.
+16. The scanner-based parser, at the tag scanner-parser-20261006, judged against the string operations used now.
 
 ## Features
 
-22. :rfc_4180, a quote mode reading what RFC 4180 allows as :unspecified does and raising on what it forbids.
-23. field_count:, :header or an Integer, off by default; a row of another width raising.
-24. :minimal, a quote mode writing a field quoted only where it holds the column separator, a quote or the row separator, a quote inside it doubled, and every other field bare; read as :unspecified reads. :unspecified goes on writing every field quoted, so that a file written without a mode reads back under :double too.
-25. A line number in each parse error.
-26. headers?, the instance-level header_row renamed, header_row kept as an alias.
-27. <<, to append a row, and generate, to build a string.
-28. Duplicate headers by option: all kept as an Array, the default; indexed, a, a.1; first; last; error.
+17. :rfc_4180, a quote mode reading what RFC 4180 allows as :unspecified does and raising on what it forbids.
+18. field_count:, :header or an Integer, off by default; a row of another width raising.
+19. :minimal, a quote mode writing a field quoted only where it holds the column separator, a quote or the row separator, a quote inside it doubled, and every other field bare; read as :unspecified reads. :unspecified goes on writing every field quoted, so that a file written without a mode reads back under :double too.
+20. A line number in each parse error.
+21. headers?, the instance-level header_row renamed, header_row kept as an alias.
+22. <<, to append a row, and generate, to build a string.
+23. Duplicate headers by option: all kept as an Array, the default; indexed, a, a.1; first; last; error.
 
 ## Path or text
 
-29. .read and .open taking a path, and .parse text; a path which does not exist raising, and nothing inferred from whether a file exists.
+24. .read and .open taking a path, and .parse text; a path which does not exist raising, and nothing inferred from whether a file exists.
 
 ## The columns in the order selected
 
-30. The columns selected in the order selected, in Hash rows and under as_array:, from read and each alike; positions no longer sorted.
+25. The columns selected in the order selected, in Hash rows and under as_array:, from read and each alike; positions no longer sorted.
 
 ## Streaming
 
-31. each reads each row as it is wanted, rather than every row first.
-32. The source read once, from start to end, without rewinding.
+26. each reads each row as it is wanted, rather than every row first.
+27. The source read once, from start to end, without rewinding.

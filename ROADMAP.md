@@ -6,9 +6,9 @@ Why each release is made, and the themes beyond them. The jobs, one to a line in
 
 ### Modes are declarations
 
-Fail fast, otherwise go fast. Speed is why the modes exist, and the main reason for everything in this section: the fewer checks made on each row and field, the faster dsv reads. A quote mode says what the file holds, and dsv reads it on that understanding, the speed of each mode coming from what it is allowed to assume. A named mode is one direct path, chosen once, checking nothing it may assume: no fallback, no interpretation, no guessing, each of which is a check made on every row or field. A row which contradicts it raises, where the contradiction costs nothing to see, rather than being read some other way. `:double` declares every field quoted, and `:none` that quotes are data; the two are treated alike.
+Fail fast, otherwise go fast. Speed is why the modes exist, and the main reason for everything in this section: the fewer checks made on each row and field, the faster dsv reads. A quote mode says what the file holds, and dsv reads it on that understanding, the speed of each mode coming from what it is allowed to assume. A named mode is one direct path, chosen once, checking nothing it may assume: no fallback, no interpretation, no guessing, each of which is a check made on every row or field. A row which contradicts it raises, where the contradiction costs nothing to see, rather than being read some other way. `:double` declares every field quoted, and `:unquoted` that quotes are data; the two are treated alike.
 
-The default, `:unspecified` once it has the name, declares nothing: it reads bare and quoted fields together, as RFC 4180 does, and is not a fast path. It is the one reading which interprets. Whoever wants a row read whichever way it comes wants `:unspecified`, the default: a mode which falls back reads as it does, with its checks added.
+The default, `:unspecified`, declares nothing: it reads bare and quoted fields together, as RFC 4180 does, and is not a fast path. It is the one reading which interprets. Whoever wants a row read whichever way it comes wants `:unspecified`, the default: a mode which falls back reads as it does, with its checks added.
 
 Nothing else is guessed either: an unknown mode or option raises; and from 2.0, a source is given as a path or as text, never inferred from whether a file of that name exists.
 
@@ -29,10 +29,6 @@ dsv aims to be a faster and easier replacement for stdlib CSV where its defaults
 A fix is a patch. Anything which is not a fix is at least a minor, as is a fix which turns calls that run today into exceptions. Before 1.0, a change to what a method returns is a minor; after it, a major.
 
 ## Releases
-
-### 0.17.0: modes by name
-
-A mode's name says what it declares: the default is `:unspecified` and the mode reading no quotes `:unquoted`, since "none" may be read as no mode named, and `quote` returns the name. A name which is not a mode raises, where it is read as unspecified. The spacey modes go, a space after the separator belonging to the column separator, which can be set after `new`, as the quote mode and the row separator can. A minor, since `quote` returns `:unspecified` where it returned `nil`, and an unknown or spacey mode raises where it is read as unspecified.
 
 ### 0.18.0: nothing ignored
 
