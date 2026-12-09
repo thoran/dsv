@@ -32,10 +32,6 @@ A fix is a patch. Anything which is not a fix is at least a minor, as is a fix w
 
 ## Releases
 
-### 0.19.0: nothing ignored
-
-A selection naming a column not among the columns raises: from `read` and `each`, where it is read as `nil` or left out, and from `write`, where it is written as a column of nothing. A minor, since calls which run today raise.
-
 ### 0.20.0: column names in one place
 
 Column names are held in one place, so that what is written differs from what was read only through the selection given to `write`. A minor, since rows read after `attributes=` are keyed by the names given.

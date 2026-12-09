@@ -217,6 +217,7 @@ class DSV
 
   def read(*selected_columns, &block)
     selected_columns = selection(selected_columns)
+    validate_selection(selected_columns)
     if block
       parse(*selected_columns, &block)
     else
@@ -292,8 +293,10 @@ class DSV
 
   def write(*selected_columns)
     selected_columns.flatten!
-    prepare_to_rewrite if @mode == 'r+'
+    read_csv if @mode == 'r+' && !@rows[0]
     self.columns = @rows[0].flat_map{|name, value| value.is_a?(::Array) ? ::Array.new(value.size, name) : name} if blank?(columns) && keyed_by_name?(@rows[0])
+    validate_selection(column_names(selected_columns))
+    empty_source if @mode == 'r+'
     write_header(*selected_columns) if header_row? && attributes && writes_header?
     each{|row| write_row(row, *selected_columns)}
   end
@@ -325,6 +328,7 @@ class DSV
     return to_enum(:each, *selected_columns) unless block_given?
     selected_columns = selection(selected_columns)
     if @rows[0]
+      validate_selection(selected_columns) if columns
       if selected_columns.empty?
         @rows.each{|row| yield row}
       elsif @as_array
@@ -429,6 +433,14 @@ class DSV
 
   def selection(selected_columns)
     column_names(selected_columns.empty? ? Array(@selected_columns) : selected_columns)
+  end
+
+  def validate_selection(selected_columns)
+    unknown = selected_columns.reject{|column| column.is_a?(::Integer)} - (attributes || [])
+    return if unknown.empty?
+    copula = unknown.count > 1 ? 'are not columns' : 'is not a column'
+    names = attributes ? "give any of #{attributes.uniq.collect(&:inspect).join(', ')}" : 'no header or columns: was given to name any'
+    raise ::ArgumentError, "#{unknown.collect(&:inspect).join(', ')} #{copula}; #{names}"
   end
 
   def column_names(selected_columns)
@@ -648,8 +660,7 @@ class DSV
     selected_columns.flat_map{|column| column.is_a?(::Integer) ? column : Array((columns || {})[column])}.sort
   end
 
-  def prepare_to_rewrite
-    read_csv unless @rows[0]
+  def empty_source
     @source.rewind
     @source.truncate(0)
   end

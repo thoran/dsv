@@ -67,7 +67,7 @@ DSV.read('people.csv', :name, :born, headers: true)
 # => [{"name" => "Ada", "born" => "1815"}, {"name" => "Charles", "born" => "1791"}]
 ```
 
-Under `as_array:` the Arrays hold the columns selected, in column order.
+Under `as_array:` the Arrays hold the columns selected, in column order. A name which the header does not hold raises `ArgumentError`, naming those it does, as does any name where there is no header and `columns:` names none; a position is taken as given.
 
 ### Enumerating from the class
 
@@ -112,7 +112,7 @@ A space after each separator is part of the column separator, so `column_separat
 
 Input which isn't RFC 4180 is read to one rule. A quote opens a field only at the start of one, so a quote anywhere else, as in `12" pizza`, is data. A quoted field closes only at a quote followed by the separator or the end of the row, so one which doesn't close by the end of the source, as `"abc` or `"ab"c` doesn't, raises `DSV::UnterminatedQuote`, whose `line` is the line its row began on.
 
-Every error about the data is a `DSV::Error`: `UnterminatedQuote`, and `UnexpectedRow`, a row which contradicts its mode, of which `UnquotedField` is one kind. A mistake in what is given is an `ArgumentError`: an option, file mode or quote mode not known, or an argument which `new` does not take.
+Every error about the data is a `DSV::Error`: `UnterminatedQuote`, and `UnexpectedRow`, a row which contradicts its mode, of which `UnquotedField` is one kind. A mistake in what is given is an `ArgumentError`: an option, file mode or quote mode not known, an argument which `new` does not take, or a selection naming a column not among the columns.
 
 ### Writing
 

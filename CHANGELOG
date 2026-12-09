@@ -2,6 +2,18 @@
 
 ## 20261209
 
+0.19.0: An unknown column in a selection raises.
+
+1. + validate_selection(): A selection naming a column not among the columns raises ArgumentError, naming those which are, or where there are none, saying so; a position is taken as given.
+2. ~ read, each: The selection is checked, where a name not among the columns had been read as nil or left out; with no header, it had raised NoMethodError. Over rows already held, each checks only where the columns are known.
+3. ~ write: The selection is checked, once the columns are taken from the first row where none were given; a name not among them had been written as a column of nothing. Under r+ the rows are read before the check and the file is emptied after it, so that a refused selection leaves the file as it was.
+4. /prepare_to_rewrite/empty_source/: It empties the file, and no longer reads the rows first.
+5. ~ test/dsv_test.rb: A selection naming an unknown column from read, each and write, with and without a header, a position selected without one, and a refused selection under r+ leaving the file as it was are tested.
+6. ~ README.md: A selection naming a column which the header does not raises, and is among the mistakes which raise ArgumentError.
+7. ~ TODO: Nothing ignored is gone, and the jobs are renumbered.
+8. ~ ROADMAP.md: 0.19.0 is gone.
+9. ~ DSV::VERSION: /0.18.0/0.19.0/
+
 0.18.0: An unknown file mode, option or argument raises.
 
 1. + DSV::FILE_MODES: Each file mode's name and its other names, mapped to the mode.

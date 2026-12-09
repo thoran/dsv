@@ -543,6 +543,22 @@ describe DSV do
       csv.read
       _(csv.read).must_equal KEYED
     end
+
+    it "refuses a selection naming a column which the header does not, naming those it does" do
+      error = _{DSV.new(DATA, headers: true).read('a', 'x', :y)}.must_raise ArgumentError
+      _(error.message).must_include '"x", "y" are not columns; give any of "a", "b", "c"'
+      _{DSV.new(DATA, headers: true, as_array: true).read('x')}.must_raise ArgumentError
+      _{DSV.read(DATA, headers: true, selected_columns: ['x'])}.must_raise ArgumentError
+    end
+
+    it "refuses a selection naming a column where no header or columns: names any" do
+      error = _{DSV.read(DATA, selected_columns: ['a'])}.must_raise ArgumentError
+      _(error.message).must_include 'no header'
+    end
+
+    it "selects by position whatever the header names" do
+      _(DSV.read(DATA, selected_columns: [1])).must_equal [{1 => 'b'}, {1 => '2'}, {1 => '5'}]
+    end
   end
 
   describe "#each" do
@@ -607,6 +623,13 @@ describe DSV do
           _(received).must_equal selection
         end
       end
+    end
+
+    it "refuses a selection naming a column which the header does not, from rows already read" do
+      csv = DSV.new(DATA, headers: true)
+      csv.read
+      _{csv.each('x').to_a}.must_raise ArgumentError
+      _{DSV.each(DATA, 'x', headers: true).to_a}.must_raise ArgumentError
     end
   end
 
@@ -1044,6 +1067,13 @@ describe DSV do
       error = _{written(columns: [:a, :b], column_separator: /,\s*/){|csv| csv.write_row('a' => 1, 'b' => 2)}}.must_raise ArgumentError
       _(error.message).must_match(/Regexp/)
     end
+
+    it "refuses a selection naming a column not among the columns, naming those which are" do
+      error = _{written(columns: [:a, :b]){|csv| csv.rows = [{'a' => 1, 'b' => 2}]; csv.write(:a, :x)}}.must_raise ArgumentError
+      _(error.message).must_include '"x" is not a column; give any of "a", "b"'
+      _{written{|csv| csv.rows = [{'a' => 1}]; csv.write('x')}}.must_raise ArgumentError
+      _{written{|csv| csv.rows = [[1, 2]]; csv.write('a')}}.must_raise ArgumentError
+    end
   end
 
   describe "the format set after construction" do
@@ -1178,6 +1208,13 @@ describe DSV do
       with_file do |path|
         DSV.open(path, mode: 'r+', headers: true, quote: :none){|csv| csv.rows = csv.read.map{|row| row.merge('a' => 'X')}; csv.write}
         _(File.read(path)).must_equal "a,b,c\nX,2,3\nX,5,6\n"
+      end
+    end
+
+    it "leaves a file as it was under r+ when the selection to be written is refused" do
+      with_file do |path|
+        _{DSV.open(path, mode: 'r+', headers: true, quote: :none){|csv| csv.write(:x)}}.must_raise ArgumentError
+        _(File.read(path)).must_equal "a,b,c\n1,2,3\n4,5,6\n"
       end
     end
 
