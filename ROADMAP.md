@@ -32,10 +32,6 @@ A fix is a patch. Anything which is not a fix is at least a minor, as is a fix w
 
 ## Releases
 
-### 0.20.0: column names in one place
-
-Column names are held in one place, so that what is written differs from what was read only through the selection given to `write`. A minor, since rows read after `attributes=` are keyed by the names given.
-
 ### 1.0: checked and measured
 
 Before the API is fixed, what dsv reads is checked and its speed measured, rather than claimed.

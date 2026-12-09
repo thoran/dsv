@@ -271,7 +271,7 @@ class DSV
     @columns_given = true
     @columns = {}
     @attributes = @repeated_names = nil
-    column_order.flatten!
+    column_order = column_order.flatten.compact
     if column_order[0].is_a?(Hash)
       column_order[0].each{|column_name, column_position| @columns[column_name.to_s] = column_position}
     else
@@ -370,8 +370,7 @@ class DSV
   end
 
   def attributes=(attributes)
-    @columns_given = true
-    @attributes = attributes
+    self.columns = attributes
   end
 
   def header_row?

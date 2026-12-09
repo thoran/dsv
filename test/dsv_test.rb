@@ -659,11 +659,38 @@ describe DSV do
       _(csv.columns).must_equal({'p' => 0, 'q' => 1})
     end
 
-    it "attributes= sets the names without setting columns, so rows stay positional" do
+    it "attributes= sets the columns, so rows read afterwards are keyed by the names given" do
       csv = DSV.new("1,2\n")
-      csv.attributes = ['p', 'q']
+      csv.attributes = [:p, :q]
       _(csv.attributes).must_equal ['p', 'q']
-      _(csv.columns).must_be_nil
+      _(csv.columns).must_equal({'p' => 0, 'q' => 1})
+      _(csv.read).must_equal [{'p' => '1', 'q' => '2'}]
+    end
+
+    it "attributes= replaces the names of a header, for reading and selecting" do
+      csv = DSV.new("a,b\n1,2\n", headers: true)
+      csv.attributes = ['x', 'y']
+      _(csv.columns).must_equal({'x' => 0, 'y' => 1})
+      _(csv.read).must_equal [{'x' => '1', 'y' => '2'}]
+      _(csv.read('y')).must_equal [{'y' => '2'}]
+      _{csv.read('a')}.must_raise ArgumentError
+    end
+
+    it "attributes= replaces the names of a header for a selection under as_array:" do
+      csv = DSV.new("a,b\n1,2\n", headers: true, as_array: true)
+      csv.attributes = ['x', 'y']
+      _(csv.read('y')).must_equal [['2']]
+    end
+
+    it "attributes= gives the order in which the columns are written" do
+      output = written(headers: true, quote: :none){|csv| csv.attributes = ['b', 'a']; csv.rows = [{'a' => '1', 'b' => '2'}]; csv.write}
+      _(output).must_equal "b,a\n2,1\n"
+    end
+
+    it "attributes= given no names leaves rows keyed by position" do
+      csv = DSV.new("1,2\n")
+      csv.attributes = nil
+      _(csv.attributes).must_be_nil
       _(csv.read).must_equal [{0 => '1', 1 => '2'}]
     end
   end

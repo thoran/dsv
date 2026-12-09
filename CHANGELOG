@@ -2,6 +2,16 @@
 
 ## 20261209
 
+0.20.0: attributes= sets the columns, so that rows read afterwards are keyed by the names given.
+
+1. ~ attributes=: The names given set the columns, rather than being held apart from them, the columns staying as the header named them, or none, with rows keyed by position. So the order given is the order written, where the first row's order had taken its place, and a selection under as_array: finds the names given, where it had found nothing. A name is made a String, as columns= makes it.
+2. ~ columns=: No names, nil included, leave the rows keyed by position, where nil had named a column "".
+3. ~ test/dsv_test.rb: attributes= keying the rows read afterwards, replacing a header's names, under as_array: too, giving the order written, and given nil are tested, in place of rows staying keyed by position.
+4. ~ TODO: Column names in one place is gone, and the jobs are renumbered.
+5. ~ ROADMAP.md: 0.20.0 is gone.
+6. ~ PROPOSED.md: /Column names in one place/The names rows are keyed by/
+7. ~ DSV::VERSION: /0.19.0/0.20.0/
+
 0.19.0: An unknown column in a selection raises.
 
 1. + validate_selection(): A selection naming a column not among the columns raises ArgumentError, naming those which are, or where there are none, saying so; a position is taken as given.
