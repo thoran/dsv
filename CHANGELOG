@@ -1,5 +1,14 @@
 # dsv/CHANGELOG
 
+## 20261209
+
+0.17.1: parse_line no longer opens a file of the same name as the row.
+
+1. ~ DSV.parse_line: The row is given to DSV::String.new rather than DSV.new, which opened any file of the same name as the row and left it open.
+2. ~ test/dsv_test.rb: A row of the same name as a file leaving it unopened is tested.
+3. ~ ROADMAP.md: DSV.parse_line moves to DSV::CSV.
+4. ~ DSV::VERSION: /0.17.0/0.17.1/
+
 ## 20261208
 
 0.17.0: An unknown quote mode raises, where it was read as unspecified, and the spacey modes give way to the column separator.

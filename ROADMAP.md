@@ -72,7 +72,7 @@ From 0.13.0 such a row raises. Reading it as 0.12.4 did, split plainly, is not g
 
 ### A drop-in for stdlib CSV
 
-`DSV::CSV`, after streaming, whether that comes in 1.x or 2.0: stdlib CSV's calls (`read`, `foreach`, `parse`, `parse_line`, `generate_line`, `open` with `<<`) and option names, and its defaults: Arrays without headers, Hashes with them, `:rfc_4180`, `nil` for unquoted empty fields, minimal quoting when writing. Switching would be a search-and-replace of `CSV.` with `DSV::CSV.`.
+`DSV::CSV`, after streaming, whether that comes in 1.x or 2.0: stdlib CSV's calls (`read`, `foreach`, `parse`, `parse_line`, `generate_line`, `open` with `<<`) and option names, and its defaults: Arrays without headers, Hashes with them, `:rfc_4180`, `nil` for unquoted empty fields, minimal quoting when writing. Switching would be a search-and-replace of `CSV.` with `DSV::CSV.`. `DSV.parse_line`, there only for stdlib CSV, moves there.
 
 It depends on `:rfc_4180`, the empty-field option, `quote_char:`, the option for contradicting rows, minimal quoting, streaming, and the speed work, since "faster" needs that first.
 

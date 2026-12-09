@@ -132,7 +132,7 @@ class DSV
       options = DSV.extract_options(args)
       row_separator = options[:row_separator] || options[:row_sep] || "\n"
       column_separator = options[:column_separator] || options[:col_sep] || ','
-      sc = DSV.new(raw_row, quote: options[:quote], as_array: true, row_separator: row_separator, column_separator: column_separator)
+      sc = DSV::String.new(raw_row, quote: options[:quote], as_array: true, row_separator: row_separator, column_separator: column_separator)
       sc.parse_row(raw_row)
     end
 

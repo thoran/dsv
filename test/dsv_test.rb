@@ -280,6 +280,19 @@ describe DSV do
       DSV.parse_line(line)
       _(line).must_equal "1,2,3\n"
     end
+
+    it "opens no file of the same name as the row" do
+      Dir.mktmpdir('DSV') do |directory|
+        Dir.chdir(directory) do
+          ::File.write('1,2,3', "x\n")
+          GC.disable
+          _(DSV.parse_line('1,2,3')).must_equal ['1', '2', '3']
+          _(ObjectSpace.each_object(::File).reject(&:closed?).collect{|file| ::File.basename(file.path)}).wont_include '1,2,3'
+        ensure
+          GC.enable
+        end
+      end
+    end
   end
 
   describe "parsing per RFC 4180" do
