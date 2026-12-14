@@ -406,17 +406,11 @@ class DSV
     raise ::ArgumentError, "new takes a source and options, not #{args.collect(&:inspect).join(', ')}" unless args.empty?
     DSV.validate_options(options)
     self.row_separator = options[:row_separator] || options[:row_sep]
-    @source = (
-      if source.is_a?(::String)
-        DSV.source_type(source, options[:mode]).source(source, options)
-      else
-        source
-      end
-    )
+    self.quote = options[:quote]
+    @source = open_source(source, options)
     @header_row = options[:header_row] || options[:headers] || options[:header] || false
     @mode = DSV.normalised_mode(options[:mode])
     @column_separator = options[:column_separator] || options[:col_sep] || ','
-    self.quote = options[:quote]
     @selected_columns = options[:selected_columns]
     @as_array = options[:as_array] || false
     if options[:columns]
@@ -425,6 +419,14 @@ class DSV
       self.columns
     end
     @rows = []
+  end
+
+  def open_source(source, options)
+    if source.is_a?(::String)
+      DSV.source_type(source, options[:mode]).source(source, options)
+    else
+      source
+    end
   end
 
   def forget_columns

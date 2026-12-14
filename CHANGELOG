@@ -2,6 +2,16 @@
 
 ## 20261214
 
+0.20.3: new raises ArgumentError before opening a file, so that a refused call no longer empties or creates one.
+
+1. ~ DSV.new: The quote mode is set before the source is opened, as the row separator is, so that an unknown one leaves a file under w as it was, where it had emptied it.
+2. + open_source(): The source, opened from a path or text, or taken as given.
+3. ~ DSV::File.new: The file is opened by DSV.new, through open_source(), once what is given has been checked. It had been opened first, so that an unknown option or quote mode, a row separator not a String or an argument besides the options made or emptied it.
+4. ~ DSV::String.new: Its StringIO is made by DSV.new, through open_source(), once what is given has been checked, as DSV::File's file is.
+5. ~ test/dsv_test.rb: DSV.new and DSV::File.new under w refusing an unknown quote mode, a row separator not a String, an unknown option and an argument besides the options, leaving a file as it was and making none, are tested, in place of a row separator refused by DSV.new alone; and DSV::String.new refusing them before making a StringIO.
+6. ~ README.md: What new refuses, it refuses before opening a file.
+7. ~ DSV::VERSION: /0.20.2/0.20.3/
+
 0.20.2: A row separator which is not a String raises ArgumentError when given.
 
 1. ~ row_separator=: A row separator which is not a String raises ArgumentError, naming it, where it had raised TypeError once reading began. Given none, it is a linefeed, as from new, where the whole source had been read as one row.

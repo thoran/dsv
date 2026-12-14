@@ -21,7 +21,11 @@ class DSV
 
     def initialize(string, *args)
       @string = string
-      super(source, *args)
+      super(string, *args)
+    end
+
+    def open_source(string, options)
+      source
     end
   end
 end

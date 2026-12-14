@@ -468,11 +468,18 @@ describe DSV do
       _(csv.read).must_equal KEYED
     end
 
-    it "refuses a row separator before opening the file" do
-      Dir.mktmpdir('DSV') do |directory|
-        path = File.join(directory, 'out.csv')
-        _{DSV.new(path, mode: 'w', row_separator: /\n/)}.must_raise ArgumentError
-        _(File.exist?(path)).must_equal false
+    it "refuses what it is given before opening the file, leaving it as it was" do
+      refused = [[{mode: 'w', quote: :bogus}], [{mode: 'w', row_separator: /\n/}], [{mode: 'w', bogus: true}], ['r', {mode: 'w'}]]
+      [DSV, DSV::File].each do |klass|
+        refused.each do |arguments|
+          with_file do |path, directory|
+            _{klass.new(path, *arguments)}.must_raise ArgumentError
+            _(File.read(path)).must_equal DATA
+            absent = File.join(directory, 'absent.csv')
+            _{klass.new(absent, *arguments)}.must_raise ArgumentError
+            _(File.exist?(absent)).must_equal false
+          end
+        end
       end
     end
 
@@ -1212,6 +1219,13 @@ describe DSV do
 
     it ".open constructs one instance" do
       _(constructions(DSV::String){DSV::String.open(DATA){|csv| }}).must_equal 1
+    end
+
+    it "refuses what it is given before making a StringIO" do
+      [[{quote: :bogus}], [{row_separator: /\n/}], [{bogus: true}], ['r']].each do |arguments|
+        made = constructions(StringIO){_{DSV::String.new(DATA, *arguments)}.must_raise ArgumentError}
+        _(made).must_equal 0
+      end
     end
   end
 

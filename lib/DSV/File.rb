@@ -36,7 +36,11 @@ class DSV
     def initialize(filename, *args)
       @filename = ::File.expand_path(filename)
       @args = args
-      super(source, *args)
+      super(filename, *args)
+    end
+
+    def open_source(filename, options)
+      source
     end
   end
 end
