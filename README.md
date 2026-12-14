@@ -49,6 +49,14 @@ DSV.read("1,2,3\n4,5,6\n", as_array: true)
 
 A String that names an existing file is read as a file; any other String is read as text. Under `w`, `w+`, `a` or `a+` a String is always a path, so that a file not yet there can be written by name.
 
+`DSV::File` takes a String as a path and `DSV::String` as text, without guessing, and each can be required on its own:
+
+```ruby
+require 'DSV/File'
+
+DSV::File.read('people.csv', headers: true)
+```
+
 ### Selecting columns
 
 Name the columns wanted, by name or by position, and the rows hold only those:

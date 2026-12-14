@@ -8,14 +8,15 @@
 require 'stringio'
 
 require 'DSV/VERSION'
-require 'DSV/File'
-require 'DSV/String'
 require 'DSV/Error'
 require 'DSV/UnterminatedQuote'
 require 'DSV/UnexpectedRow'
 require 'DSV/UnquotedField'
 
 class DSV
+  autoload :File, 'DSV/File'
+  autoload :String, 'DSV/String'
+
   QUOTE_MODES = {
     unspecified: :unspecified,
     unquoted: :unquoted, none: :unquoted,

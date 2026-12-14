@@ -1295,4 +1295,19 @@ describe DSV do
       end
     end
   end
+
+  describe "require" do
+    def required(feature)
+      lib = File.expand_path('../lib', __dir__)
+      script = "require '#{feature}'; print [DSV::File, DSV::String].collect(&:superclass).inspect"
+      output, warnings, _status = Open3.capture3(RbConfig.ruby, '-w', '-I', lib, '-e', script)
+      [output, warnings.lines.grep(/#{Regexp.escape(lib)}/)]
+    end
+
+    ['dsv', 'DSV/File', 'DSV/String'].each do |feature|
+      it "loads #{feature} with warnings on, warning of nothing in its own files and giving both subclasses" do
+        _(required(feature)).must_equal ['[DSV, DSV]', []]
+      end
+    end
+  end
 end

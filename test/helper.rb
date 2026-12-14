@@ -3,6 +3,7 @@
 require 'minitest/autorun'
 require 'minitest/mock'
 require 'objspace'
+require 'open3'
 require 'stringio'
 require 'tmpdir'
 

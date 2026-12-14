@@ -1,5 +1,15 @@
 # dsv/CHANGELOG
 
+## 20261214
+
+0.20.1: Requiring dsv with warnings on no longer warns of a circular require.
+
+1. ~ dsv.rb: DSV::File and DSV::String are autoloaded, where dsv.rb had required each while it loaded and each required dsv.rb back. Each keeps that require, so that it can be required on its own.
+2. ~ test/helper.rb: + require 'open3'
+3. ~ test/dsv_test.rb: Requiring dsv, DSV/File and DSV/String each under ruby -w, warning of nothing from dsv's own files and giving both subclasses, is tested.
+4. ~ README.md: DSV::File and DSV::String take a String as a path and as text without guessing, and each can be required on its own.
+5. ~ DSV::VERSION: /0.20.0/0.20.1/
+
 ## 20261209
 
 0.20.0: attributes= sets the columns, so that rows read afterwards are keyed by the names given.
