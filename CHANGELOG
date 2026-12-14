@@ -2,6 +2,17 @@
 
 ## 20261214
 
+0.20.2: A row separator which is not a String raises ArgumentError when given.
+
+1. ~ row_separator=: A row separator which is not a String raises ArgumentError, naming it, where it had raised TypeError once reading began. Given none, it is a linefeed, as from new, where the whole source had been read as one row.
+2. ~ DSV.new: The row separator is set through row_separator=, before the source is opened, so that a refused one leaves no file made or emptied.
+3. ~ test/dsv_test.rb: A row separator not a String refused from new, row_separator= and parse_line, before a file is opened and leaving the one set, and none taken as a linefeed, are tested.
+4. ~ README.md: A row separator which is not a String raises, and is among the mistakes which raise ArgumentError.
+5. ~ TODO: Separators checked is added, and the jobs are renumbered.
+6. ~ ROADMAP.md: 0.21.0, separators checked, is added.
+7. ~ PROPOSED.md: Whether a Regexp is taken as a row separator is added, under Byte-order marks and lone CRs.
+8. ~ DSV::VERSION: /0.20.1/0.20.2/
+
 0.20.1: Requiring dsv with warnings on no longer warns of a circular require.
 
 1. ~ dsv.rb: DSV::File and DSV::String are autoloaded, where dsv.rb had required each while it loaded and each required dsv.rb back. Each keeps that require, so that it can be required on its own.

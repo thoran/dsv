@@ -208,6 +208,8 @@ class DSV
   end
 
   def row_separator=(row_separator)
+    row_separator ||= "\n"
+    raise ::ArgumentError, "#{row_separator.inspect} is not a row separator; give a String" unless row_separator.is_a?(::String)
     @row_separator = row_separator
     forget_columns
   end
@@ -403,6 +405,7 @@ class DSV
     options = DSV.extract_options(args)
     raise ::ArgumentError, "new takes a source and options, not #{args.collect(&:inspect).join(', ')}" unless args.empty?
     DSV.validate_options(options)
+    self.row_separator = options[:row_separator] || options[:row_sep]
     @source = (
       if source.is_a?(::String)
         DSV.source_type(source, options[:mode]).source(source, options)
@@ -412,7 +415,6 @@ class DSV
     )
     @header_row = options[:header_row] || options[:headers] || options[:header] || false
     @mode = DSV.normalised_mode(options[:mode])
-    @row_separator = options[:row_separator] || options[:row_sep] || "\n"
     @column_separator = options[:column_separator] || options[:col_sep] || ','
     self.quote = options[:quote]
     @selected_columns = options[:selected_columns]

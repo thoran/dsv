@@ -32,6 +32,10 @@ A fix is a patch. Anything which is not a fix is at least a minor, as is a fix w
 
 ## Releases
 
+### 0.21.0: separators checked
+
+An empty row separator, and a column separator which is the quote character under a mode which reads quotes, raise `ArgumentError` when given. An empty row separator has rows read a paragraph at a time, a blank line between them swallowed; a column separator which is the quote character is read without complaint. A minor, since calls which run today raise.
+
 ### 1.0: checked and measured
 
 Before the API is fixed, what dsv reads is checked and its speed measured, rather than claimed.

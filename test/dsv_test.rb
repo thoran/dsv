@@ -281,6 +281,11 @@ describe DSV do
       _{DSV.parse_line("a,b\n", 1)}.must_raise ArgumentError
     end
 
+    it "refuses a row separator which is not a String" do
+      _{DSV.parse_line("a,b\n", row_separator: /\n/)}.must_raise ArgumentError
+      _{DSV.parse_line("a,b\n", row_sep: /\n/)}.must_raise ArgumentError
+    end
+
     it "leaves the caller's string as it was" do
       line = "1,2,3\n"
       DSV.parse_line(line)
@@ -437,6 +442,37 @@ describe DSV do
         _(error.message).must_include given.inspect
         _(error.message).must_include ':unquoted'
         _{DSV.new(DATA).quote = given}.must_raise ArgumentError
+      end
+    end
+
+    it "refuses a row separator which is not a String, when it is given" do
+      [/\r?\n/, :lf, 10, ["\n"]].each do |given|
+        error = _{DSV.new(DATA, row_separator: given)}.must_raise ArgumentError
+        _(error.message).must_include given.inspect
+        _{DSV.new(DATA, row_sep: given)}.must_raise ArgumentError
+        _{DSV.new(DATA).row_separator = given}.must_raise ArgumentError
+      end
+    end
+
+    it "keeps its row separator where another is refused" do
+      csv = DSV.new('a,b|1,2|', headers: true, row_separator: '|')
+      _{csv.row_separator = /\|/}.must_raise ArgumentError
+      _(csv.read).must_equal [{'a' => '1', 'b' => '2'}]
+    end
+
+    it "takes no row separator as the default, from new and row_separator= alike" do
+      _(DSV.new(DATA, row_separator: nil).row_separator).must_equal "\n"
+      csv = DSV.new(DATA, headers: true, row_separator: '|')
+      csv.row_separator = nil
+      _(csv.row_separator).must_equal "\n"
+      _(csv.read).must_equal KEYED
+    end
+
+    it "refuses a row separator before opening the file" do
+      Dir.mktmpdir('DSV') do |directory|
+        path = File.join(directory, 'out.csv')
+        _{DSV.new(path, mode: 'w', row_separator: /\n/)}.must_raise ArgumentError
+        _(File.exist?(path)).must_equal false
       end
     end
 

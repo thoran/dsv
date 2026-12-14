@@ -74,6 +74,8 @@ A dialect option, such as `dialect: :ruby_csv`, bundling stdlib CSV's choices, i
 
 Whether either is default behaviour or an option.
 
+Whether a Regexp is taken as a row separator, for reading only, as one is as a column separator. What it would mostly be asked for is any line ending, `/\r?\n|\r/`, which a lone CR taken as a row separator gives without one. Rows would be cut in Ruby rather than by `IO#each` in C, and a quoted field holding a row separator would want a buffer of dsv's own in place of `gets`.
+
 ## Split-and-unwrap
 
 0.9.9's `:double` split a row and unwrapped each field, which reads rows of bare fields among quoted ones fast. Since 0.11.4 `:double` declares every field quoted. A mode for split-and-unwrap may come, if wanted, under a name saying what it declares.
